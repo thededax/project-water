@@ -31,12 +31,22 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const onScanRef = useRef(onScan);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    onScanRef.current = onScan;
+  }, [onScan]);
 
   useEffect(() => {
     if (!open) return;
     prevFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusSel = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    dialogRef.current?.querySelector<HTMLElement>(focusSel)?.focus();
+    dialogRef.current?.querySelector<HTMLElement>('input:not([disabled]), button:not([disabled])')?.focus();
     let cancelled = false;
     setCameraError(null);
 
@@ -55,7 +65,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               return;
             }
             lastCodeRef.current = { code: decodedText, at: now };
-            await onScan(decodedText, 'CAMERA');
+            await onScanRef.current(decodedText, 'CAMERA');
             if (!continuous && scannerRef.current) {
               try {
                 await scannerRef.current.stop();
@@ -85,13 +95,11 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && dialogRef.current) {
-        const list = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')
-        );
+        const list = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(focusSel));
         if (list.length === 0) return;
         if (e.shiftKey && document.activeElement === list[0]) {
           e.preventDefault();
@@ -117,7 +125,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       setCameraActive(false);
       prevFocusRef.current?.focus();
     };
-  }, [open, containerId, continuous, onScan, onClose]);
+  }, [open, containerId, continuous]);
 
   if (!open) return null;
 

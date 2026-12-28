@@ -15,19 +15,28 @@ const FOCUSABLE_SELECTOR =
 export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, maxWidthClass = 'max-w-lg' }) => {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const dialog = dialogRef.current;
-    const focusables = dialog ? Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) : [];
-    focusables[0]?.focus();
+    // Focus the first form field when present; fall back to first focusable control (e.g. Close button).
+    const firstInput = dialog?.querySelector<HTMLElement>(
+      'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
+    );
+    const firstFocusable = dialog?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    (firstInput ?? firstFocusable)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && dialog) {
@@ -49,7 +58,7 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, ma
       window.removeEventListener('keydown', onKey);
       previousFocusRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (

@@ -233,8 +233,11 @@ export const LandingPage: React.FC = () => {
             <Link to="/login/customer" className="hover:underline">
               Customer Login
             </Link>
+            <Link to="/login/delivery" className="hover:underline">
+              Delivery Login
+            </Link>
             <Link to="/login/supplier" className="font-semibold text-ink hover:underline">
-              Supplier / Staff Login
+              Supplier Login
             </Link>
           </div>
         </div>

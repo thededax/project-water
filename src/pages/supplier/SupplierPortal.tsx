@@ -3,15 +3,18 @@ import {
   BarChart3,
   Bell,
   Calendar,
+  Copy,
   CreditCard,
   Download,
   LogOut,
+  MessageCircle,
   Package,
   QrCode,
   RefreshCw,
   Settings,
   Shield,
   Truck,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { BrandMark } from '../../components/BrandMark';
@@ -19,7 +22,7 @@ import { Modal } from '../../components/Modal';
 import { OfflineBanner } from '../../components/OfflineBanner';
 import { QrCodeDisplay } from '../../components/QrCodeDisplay';
 import { StatusBadge } from '../../components/StatusBadge';
-import { BRAND, formatPaiseINR } from '../../config/brand';
+import { BRAND, buildWhatsAppLink, formatPaiseINR } from '../../config/brand';
 import { useAuth } from '../../hooks/useAuth';
 import { api, downloadCsv } from '../../services/api';
 
@@ -62,6 +65,18 @@ export default function SupplierPortal() {
   const [cMobile, setCMobile] = useState('');
   const [cAddr, setCAddr] = useState('');
   const [cArea, setCArea] = useState('');
+
+  // Add delivery staff + personal invite link
+  const [staffOpen, setStaffOpen] = useState(false);
+  const [stName, setStName] = useState('');
+  const [stMobile, setStMobile] = useState('');
+  const [stEmail, setStEmail] = useState('');
+  const [stVehicle, setStVehicle] = useState('');
+  const [stAreas, setStAreas] = useState<string[]>([]);
+  const [staffBusy, setStaffBusy] = useState(false);
+
+  const staffLoginUrl = (staffId: string) =>
+    `${window.location.origin}/login/delivery/${encodeURIComponent(staffId)}`;
 
   // Settings
   const [sPrice, setSPrice] = useState('');
@@ -540,20 +555,94 @@ export default function SupplierPortal() {
               )}
 
               {tab === 'staff' && (
-                <div className="space-y-3">
-                  <h2 className="text-lg font-extrabold text-ink">Delivery Staff ({staff.length})</h2>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {staff.map((st) => (
-                      <div key={String(st.id)} className="rounded-lg border border-border-hair bg-surface p-4 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-bold text-ink">{String(st.name)}</span>
-                          <StatusBadge status={String(st.status)} />
-                        </div>
-                        <div className="mt-1 font-mono text-ink-muted tabular-nums">{String(st.mobile)}</div>
-                        <div className="mt-1 text-ink-muted">Jars in custody: <strong className="tabular-nums">{Number(st.custodyCount ?? 0)}</strong></div>
-                      </div>
-                    ))}
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-extrabold text-ink">Delivery Staff ({staff.length})</h2>
+                      <p className="text-xs text-ink-muted">
+                        Each rider gets a personal login link bound strictly to their Gmail address.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStAreas((supplierMeta?.serviceAreas ?? []).map((a) => a.id));
+                        setStaffOpen(true);
+                      }}
+                      className="tap-target inline-flex items-center gap-1.5 rounded-md bg-petrol px-4 text-xs font-semibold text-white hover:bg-petrol-dark"
+                    >
+                      <UserPlus className="h-4 w-4" aria-hidden="true" />
+                      Add Delivery Staff
+                    </button>
                   </div>
+
+                  {staff.length === 0 ? (
+                    <div className="rounded-lg border border-border-hair bg-surface p-6 text-center text-sm text-ink-muted">
+                      No delivery staff added yet. Add a rider to generate their personal login URL and WhatsApp invite.
+                    </div>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {staff.map((st) => {
+                        const sid = String(st.id);
+                        const personalUrl = staffLoginUrl(sid);
+                        const inviteMsg = `Hi ${String(st.name)}, open your ${BRAND.displayName} Delivery Staff portal using this personal link and tap "Continue with Google" with ${String(st.preAuthorizedEmail ?? 'your assigned Gmail')}:\n${personalUrl}`;
+                        const linked = Boolean(st.userId);
+                        return (
+                          <div key={sid} className="rounded-lg border border-border-hair bg-surface p-4 text-xs">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="text-sm font-bold text-ink">{String(st.name)}</div>
+                                <div className="font-mono text-[11px] text-ink-muted">{sid}</div>
+                              </div>
+                              <StatusBadge status={String(st.status)} />
+                            </div>
+                            <div className="mt-2 space-y-1 text-ink-muted">
+                              <div className="font-mono tabular-nums">{String(st.mobile)}</div>
+                              {st.preAuthorizedEmail ? (
+                                <div className="break-all">
+                                  Gmail: <strong className="text-ink">{String(st.preAuthorizedEmail)}</strong>{' '}
+                                  <span className={linked ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-text'}>
+                                    ({linked ? 'Active' : 'Pending first login'})
+                                  </span>
+                                </div>
+                              ) : null}
+                              {st.vehicleNumber ? <div>Vehicle: {String(st.vehicleNumber)}</div> : null}
+                              <div>Jars in custody: <strong className="tabular-nums text-ink">{Number(st.custodyCount ?? 0)}</strong></div>
+                            </div>
+                            <div className="mt-3 rounded border border-border-hair bg-porcelain px-2.5 py-1.5 font-mono text-[11px] text-ink break-all">
+                              {personalUrl}
+                            </div>
+                            <div className="mt-2 flex gap-2">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(personalUrl);
+                                    flash(`Copied personal link for ${String(st.name)}.`);
+                                  } catch {
+                                    setError(`Copy failed — link: ${personalUrl}`);
+                                  }
+                                }}
+                                className="tap-target inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-border-input bg-surface px-3 text-xs font-semibold text-ink hover:bg-porcelain"
+                              >
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                Copy Link
+                              </button>
+                              <a
+                                href={buildWhatsAppLink(String(st.mobile), inviteMsg)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="tap-target inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-petrol px-3 text-xs font-semibold text-white hover:bg-petrol-dark"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                WhatsApp
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -785,6 +874,87 @@ export default function SupplierPortal() {
           </div>
           <button type="submit" className="tap-target-lg w-full rounded-md bg-petrol text-sm font-semibold text-white hover:bg-petrol-dark">
             Save Customer
+          </button>
+        </form>
+      </Modal>
+
+      <Modal open={staffOpen} title="Add Delivery Staff" onClose={() => setStaffOpen(false)}>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (stAreas.length === 0) {
+              setError('Select at least one locality for this rider.');
+              return;
+            }
+            setStaffBusy(true);
+            try {
+              const res = await api.adminCreateStaff({
+                name: stName.trim(),
+                mobile: stMobile.trim(),
+                email: stEmail.trim().toLowerCase(),
+                ...(stVehicle.trim() ? { vehicleNumber: stVehicle.trim() } : {}),
+                serviceAreaIds: stAreas,
+              });
+              const createdId = String(res.staff.id ?? '');
+              setStaffOpen(false);
+              setStName('');
+              setStMobile('');
+              setStEmail('');
+              setStVehicle('');
+              flash(`Delivery staff added! Share link: ${staffLoginUrl(createdId)}`);
+              await loadAll();
+            } catch (err) {
+              setError(err instanceof Error ? err.message : 'Could not add delivery staff.');
+            } finally {
+              setStaffBusy(false);
+            }
+          }}
+          className="space-y-3"
+        >
+          <div>
+            <label htmlFor="ds-name" className="block text-xs font-semibold text-ink">Rider Full Name</label>
+            <input id="ds-name" required minLength={2} value={stName} onChange={(e) => setStName(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-input px-3 text-sm" />
+          </div>
+          <div>
+            <label htmlFor="ds-mob" className="block text-xs font-semibold text-ink">Mobile Number (for WhatsApp invite &amp; calls)</label>
+            <input id="ds-mob" required pattern="[6-9][0-9]{9}" placeholder="9876543210" value={stMobile} onChange={(e) => setStMobile(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-input px-3 text-sm font-mono tabular-nums" />
+          </div>
+          <div>
+            <label htmlFor="ds-email" className="block text-xs font-semibold text-ink">Rider Gmail / Email (only this account can log in)</label>
+            <input id="ds-email" type="email" required placeholder="rider@gmail.com" value={stEmail} onChange={(e) => setStEmail(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-input px-3 text-sm" />
+          </div>
+          <div>
+            <label htmlFor="ds-veh" className="block text-xs font-semibold text-ink">Vehicle Number (optional)</label>
+            <input id="ds-veh" value={stVehicle} onChange={(e) => setStVehicle(e.target.value)} placeholder="BR-10-AB-1234" className="tap-target mt-1 w-full rounded-md border border-border-input px-3 text-sm font-mono" />
+          </div>
+          <fieldset>
+            <legend className="text-xs font-semibold text-ink">Assigned Localities</legend>
+            <div className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-md border border-border-hair bg-porcelain p-2">
+              {(supplierMeta?.serviceAreas ?? []).map((a) => {
+                const checked = stAreas.includes(a.id);
+                return (
+                  <label key={a.id} className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-ink">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setStAreas((prev) =>
+                          checked ? prev.filter((id) => id !== a.id) : [...prev, a.id]
+                        )
+                      }
+                    />
+                    <span>{a.locality} ({a.pincode})</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          <button
+            type="submit"
+            disabled={staffBusy}
+            className="tap-target-lg w-full rounded-md bg-petrol text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-100"
+          >
+            {staffBusy ? 'Adding…' : 'Create Rider & Personal Link'}
           </button>
         </form>
       </Modal>

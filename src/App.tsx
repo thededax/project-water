@@ -69,6 +69,8 @@ export function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/login/customer" element={<LoginPage defaultRole="customer" />} />
               <Route path="/login/supplier" element={<LoginPage defaultRole="supplier" />} />
+              <Route path="/login/delivery" element={<LoginPage defaultRole="delivery" />} />
+              <Route path="/login/delivery/:staffId" element={<LoginPage defaultRole="delivery" />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/onboarding" element={<OnboardingPage />} />

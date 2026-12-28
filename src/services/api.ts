@@ -183,6 +183,12 @@ export const api = {
       method: 'POST',
       body,
     }),
+
+  claimStaff: (staffId?: string) =>
+    request<{ user: MeResponse['user']; customer: null; staff: MeResponse['staff'] }>('/auth/claim-staff', {
+      method: 'POST',
+      body: staffId ? { staffId } : {},
+    }),
   getMe: () => request<MeResponse>('/me'),
   patchMe: (body: { name?: string; phone?: string; address?: string; serviceAreaId?: string; landmark?: string }) =>
     request<{ user: Record<string, unknown>; customer: Record<string, unknown> | null }>('/me', {

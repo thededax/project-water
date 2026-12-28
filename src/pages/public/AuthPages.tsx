@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { AlertCircle, Building2, CheckCircle2, Droplets, ShieldAlert } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { AlertCircle, Building2, CheckCircle2, Droplets, ShieldAlert, Truck } from 'lucide-react';
 import { BrandMark } from '../../components/BrandMark';
 import { BRAND } from '../../config/brand';
 import {
@@ -14,7 +14,12 @@ import {
 import { api, type CatalogResponse, type MeResponse } from '../../services/api';
 import { homePathForRole, useAuth } from '../../hooks/useAuth';
 
-export type LoginPortalTab = 'customer' | 'supplier';
+export type LoginPortalTab = 'customer' | 'supplier' | 'delivery';
+
+function resolveTabFromQuery(param: string | null): LoginPortalTab | null {
+  if (param === 'supplier' || param === 'delivery' || param === 'customer') return param;
+  return null;
+}
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
@@ -41,11 +46,12 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle: str
 
 export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultRole }) => {
   const navigate = useNavigate();
+  const { staffId } = useParams<{ staffId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { profile, needsOnboarding, refreshProfile } = useAuth();
 
   const initialTab: LoginPortalTab =
-    defaultRole ?? (searchParams.get('role') === 'supplier' ? 'supplier' : 'customer');
+    defaultRole ?? resolveTabFromQuery(searchParams.get('role')) ?? 'customer';
   const [tab, setTab] = useState<LoginPortalTab>(initialTab);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,8 +65,10 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
 
   useEffect(() => {
     if (defaultRole) setTab(defaultRole);
-    else if (searchParams.get('role') === 'supplier') setTab('supplier');
-    else if (searchParams.get('role') === 'customer') setTab('customer');
+    else {
+      const q = resolveTabFromQuery(searchParams.get('role'));
+      if (q) setTab(q);
+    }
   }, [defaultRole, searchParams]);
 
   const routeAfterAuth = (me: MeResponse | null, selectedTab: LoginPortalTab) => {
@@ -68,7 +76,16 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
       if (selectedTab === 'supplier') {
         setRoleMismatch({
           message:
-            'This account is not yet authorized as a Supplier Owner or Delivery Staff. Supplier and rider accounts must be added by your plant admin.',
+            'This account is not registered as a Supplier Owner. Only the authorized plant owner email can open the Supplier CRM.',
+          targetPath: '/onboarding',
+          targetLabel: 'Continue as Customer instead',
+        });
+        return;
+      }
+      if (selectedTab === 'delivery') {
+        setRoleMismatch({
+          message:
+            'This email is not authorized for this delivery staff portal. Ask your plant owner to add your Gmail in Supplier CRM → Staff and share your personal link.',
           targetPath: '/onboarding',
           targetLabel: 'Continue as Customer instead',
         });
@@ -79,32 +96,55 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
     }
 
     const actualRole = me.user.role;
-    const isOpsRole =
-      actualRole === 'SUPPLIER_ADMIN' ||
-      actualRole === 'SUPER_ADMIN' ||
-      actualRole === 'DELIVERY_STAFF';
+    const isAdmin = actualRole === 'SUPPLIER_ADMIN' || actualRole === 'SUPER_ADMIN';
+    const isStaff = actualRole === 'DELIVERY_STAFF';
 
-    if (selectedTab === 'supplier' && !isOpsRole) {
-      setRoleMismatch({
-        message: `Signed in as ${me.user.email}, which is registered as a Customer account — not a Supplier Owner or Delivery Staff account.`,
-        targetPath: '/app',
-        targetLabel: 'Open Customer App',
-      });
+    if (selectedTab === 'delivery') {
+      if (!isStaff) {
+        setRoleMismatch({
+          message: `Signed in as ${me.user.email}, which is registered as ${actualRole.replace('_', ' ')} — not a Delivery Staff account.`,
+          targetPath: homePathForRole(actualRole),
+          targetLabel: isAdmin ? 'Open Supplier CRM' : 'Open Customer App',
+        });
+        return;
+      }
+      if (staffId && me.staff?.id && me.staff.id !== staffId) {
+        setRoleMismatch({
+          message:
+            'This personal link belongs to a different delivery staff member. Sign out and log in with the assigned account, or open your own Delivery Portal.',
+          targetPath: '/delivery',
+          targetLabel: 'Open My Delivery Portal',
+        });
+        return;
+      }
+      navigate('/delivery', { replace: true });
       return;
     }
 
-    if (selectedTab === 'customer' && isOpsRole) {
-      const targetPath = homePathForRole(actualRole);
-      const targetLabel = actualRole === 'DELIVERY_STAFF' ? 'Open Delivery Portal' : 'Open Supplier CRM';
+    if (selectedTab === 'supplier') {
+      if (!isAdmin) {
+        setRoleMismatch({
+          message: `Signed in as ${me.user.email}, which is registered as ${actualRole.replace('_', ' ')} — not a Supplier Owner account.`,
+          targetPath: homePathForRole(actualRole),
+          targetLabel: isStaff ? 'Open Delivery Portal' : 'Open Customer App',
+        });
+        return;
+      }
+      navigate('/supplier', { replace: true });
+      return;
+    }
+
+    // Customer tab
+    if (isAdmin || isStaff) {
       setRoleMismatch({
         message: `Signed in as ${me.user.email}, which is registered as ${actualRole.replace('_', ' ')}.`,
-        targetPath,
-        targetLabel,
+        targetPath: homePathForRole(actualRole),
+        targetLabel: isStaff ? 'Open Delivery Portal' : 'Open Supplier CRM',
       });
       return;
     }
 
-    navigate(homePathForRole(actualRole), { replace: true });
+    navigate('/app', { replace: true });
   };
 
   useEffect(() => {
@@ -120,9 +160,28 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
     setTab(next);
     setError(null);
     setRoleMismatch(null);
-    if (!defaultRole) {
+    if (!defaultRole && !staffId) {
       setSearchParams({ role: next }, { replace: true });
     }
+  };
+
+  const resolveAfterFirebaseSignIn = async () => {
+    let me = await refreshProfile();
+    // 1-tap automatic activation when a pre-authorized delivery rider signs in on Delivery tab / personal link
+    if (!me && tab === 'delivery') {
+      try {
+        await api.claimStaff(staffId);
+        me = await refreshProfile();
+      } catch (claimErr) {
+        setError(
+          claimErr instanceof Error
+            ? claimErr.message
+            : 'This account is not pre-authorized for this delivery staff link.'
+        );
+        return;
+      }
+    }
+    routeAfterAuth(me, tab);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -132,8 +191,7 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
     setBusy(true);
     try {
       await signInWithEmail(email, password);
-      const me = await refreshProfile();
-      routeAfterAuth(me, tab);
+      await resolveAfterFirebaseSignIn();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.');
     } finally {
@@ -147,8 +205,7 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
     setBusy(true);
     try {
       await signInWithGoogle();
-      const me = await refreshProfile();
-      routeAfterAuth(me, tab);
+      await resolveAfterFirebaseSignIn();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Google sign-in failed.');
     } finally {
@@ -171,50 +228,79 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
   };
 
   const isSupplier = tab === 'supplier';
+  const isDelivery = tab === 'delivery';
+
+  const heading = isDelivery
+    ? 'Delivery Staff Login'
+    : isSupplier
+      ? 'Supplier Owner Login'
+      : 'Customer Login';
+
+  const subheading = isDelivery
+    ? 'Sign in with your pre-authorized Gmail to view your assigned drops, scan QR jars & collect returns.'
+    : isSupplier
+      ? 'Access your SahiJal plant CRM, orders, QR jars, riders & payments.'
+      : 'Sign in to order 20L jars, manage weekly plans & track returns.';
 
   return (
-    <AuthShell
-      title={isSupplier ? 'Supplier / Staff Login' : 'Customer Login'}
-      subtitle={
-        isSupplier
-          ? 'Access your SahiJal plant CRM, orders, QR jars, riders & payments.'
-          : 'Sign in to order 20L jars, manage weekly plans & track returns.'
-      }
-    >
-      <div
-        role="tablist"
-        aria-label="Choose login portal"
-        className="mb-5 grid grid-cols-2 gap-1 rounded-md border border-border-hair bg-porcelain p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!isSupplier}
-          onClick={() => switchTab('customer')}
-          className={`tap-target inline-flex items-center justify-center gap-1.5 rounded px-3 text-xs font-bold transition-colors ${
-            !isSupplier
-              ? 'bg-petrol text-white'
-              : 'text-ink-muted hover:bg-surface hover:text-ink'
-          }`}
+    <AuthShell title={heading} subtitle={subheading}>
+      {isDelivery && staffId && (
+        <div className="mb-4 flex items-center gap-2 rounded-md border border-petrol/25 bg-petrol-light px-3 py-2 text-xs font-semibold text-petrol">
+          <Truck className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Personal staff link: <span className="font-mono">{staffId}</span> — only the assigned account can access.</span>
+        </div>
+      )}
+
+      {!staffId && (
+        <div
+          role="tablist"
+          aria-label="Choose login portal"
+          className="mb-5 grid grid-cols-3 gap-1 rounded-md border border-border-hair bg-porcelain p-1"
         >
-          <Droplets className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Customer
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={isSupplier}
-          onClick={() => switchTab('supplier')}
-          className={`tap-target inline-flex items-center justify-center gap-1.5 rounded px-3 text-xs font-bold transition-colors ${
-            isSupplier
-              ? 'bg-petrol text-white'
-              : 'text-ink-muted hover:bg-surface hover:text-ink'
-          }`}
-        >
-          <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Supplier / Staff
-        </button>
-      </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'customer'}
+            onClick={() => switchTab('customer')}
+            className={`tap-target inline-flex items-center justify-center gap-1 rounded px-2 text-xs font-bold transition-colors ${
+              tab === 'customer'
+                ? 'bg-petrol text-white'
+                : 'text-ink-muted hover:bg-surface hover:text-ink'
+            }`}
+          >
+            <Droplets className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Customer
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isSupplier}
+            onClick={() => switchTab('supplier')}
+            className={`tap-target inline-flex items-center justify-center gap-1 rounded px-2 text-xs font-bold transition-colors ${
+              isSupplier
+                ? 'bg-petrol text-white'
+                : 'text-ink-muted hover:bg-surface hover:text-ink'
+            }`}
+          >
+            <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Supplier
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isDelivery}
+            onClick={() => switchTab('delivery')}
+            className={`tap-target inline-flex items-center justify-center gap-1 rounded px-2 text-xs font-bold transition-colors ${
+              isDelivery
+                ? 'bg-petrol text-white'
+                : 'text-ink-muted hover:bg-surface hover:text-ink'
+            }`}
+          >
+            <Truck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Delivery
+          </button>
+        </div>
+      )}
 
       {roleMismatch && (
         <div
@@ -254,7 +340,11 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
         onClick={handleGoogle}
         className="tap-target-lg flex w-full items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-porcelain disabled:opacity-100"
       >
-        {isSupplier ? 'Continue with Google (Owner / Staff)' : 'Continue with Google'}
+        {isDelivery
+          ? 'Continue with Google (Delivery Rider)'
+          : isSupplier
+            ? 'Continue with Google (Plant Owner)'
+            : 'Continue with Google'}
       </button>
       <div className="my-4 flex items-center gap-3 text-xs text-ink-muted">
         <span className="h-px flex-1 bg-border-hair" />
@@ -264,7 +354,7 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
           <label htmlFor="login-email" className="block text-xs font-semibold text-ink">
-            {isSupplier ? 'Owner / Staff Email' : 'Email'}
+            {isDelivery ? 'Assigned Rider Email' : isSupplier ? 'Owner Email' : 'Email'}
           </label>
           <input
             id="login-email"
@@ -293,13 +383,21 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
           disabled={busy || !isFirebaseConfigured}
           className="tap-target-lg w-full rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-100"
         >
-          {busy ? 'Signing in…' : isSupplier ? 'Sign in to Supplier CRM' : 'Log in as Customer'}
+          {busy
+            ? 'Signing in…'
+            : isDelivery
+              ? 'Open Delivery Portal'
+              : isSupplier
+                ? 'Sign in to Supplier CRM'
+                : 'Log in as Customer'}
         </button>
       </form>
       <div className="mt-4 flex items-center justify-between gap-2 text-xs">
         <Link to="/forgot-password" className="font-semibold text-petrol hover:underline">Forgot password?</Link>
-        {isSupplier ? (
-          <span className="text-right text-ink-muted">Pre-authorized accounts only</span>
+        {isDelivery ? (
+          <Link to="/login" className="font-semibold text-petrol hover:underline">All login portals</Link>
+        ) : isSupplier ? (
+          <span className="text-right text-ink-muted">Authorized owners only</span>
         ) : (
           <Link to="/signup" className="font-semibold text-petrol hover:underline">Create customer account</Link>
         )}

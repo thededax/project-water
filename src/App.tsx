@@ -1,58 +1,121 @@
-import { useEffect, useState } from 'react';
-import { demoStore } from './services/demoStore';
-import type { DemoDatabaseState, UserAccount } from './types/domain';
-import { AuthScreen } from './components/AuthScreen';
-import { CustomerApp } from './interfaces/CustomerApp';
-import { SupplierAdminDashboard } from './interfaces/SupplierAdminDashboard';
-import { DeliveryStaffApp } from './interfaces/DeliveryStaffApp';
+import React, { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { AuthProvider, homePathForRole, useAuth } from './hooks/useAuth';
+import type { UserRole } from './services/api';
+import { LandingPage } from './pages/public/LandingPage';
+import { PoliciesPage } from './pages/public/PoliciesPage';
+import {
+  ForgotPasswordPage,
+  LoginPage,
+  OnboardingPage,
+  SignupPage,
+  UnauthorizedPage,
+} from './pages/public/AuthPages';
 
-const SESSION_USER_KEY = 'organise_water_session_user_id';
+const CustomerPortal = lazy(() => import('./pages/customer/CustomerPortal'));
+const DeliveryPortal = lazy(() => import('./pages/delivery/DeliveryPortal'));
+const SupplierPortal = lazy(() => import('./pages/supplier/SupplierPortal'));
+const DemoSandboxPage = import.meta.env.DEV
+  ? lazy(() => import('./pages/dev/DemoSandboxPage'))
+  : null;
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center p-6 text-sm font-medium text-ink-muted">
+      Loading…
+    </div>
+  );
+}
+
+function RequireRole({ allowed, children }: { allowed: UserRole[]; children: React.ReactNode }) {
+  const { profile, loading, needsOnboarding, suspendedError, firebaseUser } = useAuth();
+  if (loading) return <PageFallback />;
+  if (!firebaseUser) return <Navigate to="/login" replace />;
+  if (suspendedError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-porcelain p-6">
+        <div className="max-w-md rounded-lg border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">
+          <h1 className="text-base font-bold">Account suspended</h1>
+          <p className="mt-2">{suspendedError}</p>
+        </div>
+      </div>
+    );
+  }
+  if (needsOnboarding || !profile) return <Navigate to="/onboarding" replace />;
+  if (!allowed.includes(profile.user.role)) return <Navigate to="/unauthorized" replace />;
+  return <>{children}</>;
+}
+
+function HomeRedirect() {
+  const { profile, loading } = useAuth();
+  if (loading) return <LandingPage />;
+  if (profile) return <Navigate to={homePathForRole(profile.user.role)} replace />;
+  return <LandingPage />;
+}
 
 export function App() {
-  const [db, setDb] = useState<DemoDatabaseState>(() => demoStore.getState());
-  const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      return window.sessionStorage.getItem(SESSION_USER_KEY);
-    }
-    return null;
-  });
+  return (
+    <ErrorBoundary>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+      <AuthProvider>
+        <BrowserRouter>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route path="/" element={<HomeRedirect />} />
+              <Route path="/policies" element={<PoliciesPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-  useEffect(() => {
-    return demoStore.subscribe((nextState) => {
-      setDb(nextState);
-    });
-  }, []);
+              <Route
+                path="/app/*"
+                element={
+                  <RequireRole allowed={['CUSTOMER']}>
+                    <ErrorBoundary>
+                      <CustomerPortal />
+                    </ErrorBoundary>
+                  </RequireRole>
+                }
+              />
 
-  const currentUser: UserAccount | undefined = currentUserId
-    ? db.users.find((u) => u.id === currentUserId)
-    : undefined;
+              <Route
+                path="/delivery/*"
+                element={
+                  <RequireRole allowed={['DELIVERY_STAFF']}>
+                    <ErrorBoundary>
+                      <DeliveryPortal />
+                    </ErrorBoundary>
+                  </RequireRole>
+                }
+              />
 
-  const handleAuthenticated = (user: UserAccount) => {
-    setCurrentUserId(user.id);
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.setItem(SESSION_USER_KEY, user.id);
-    }
-  };
+              <Route
+                path="/supplier/*"
+                element={
+                  <RequireRole allowed={['SUPPLIER_ADMIN', 'SUPER_ADMIN']}>
+                    <ErrorBoundary>
+                      <SupplierPortal />
+                    </ErrorBoundary>
+                  </RequireRole>
+                }
+              />
 
-  const handleLogout = () => {
-    setCurrentUserId(null);
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.removeItem(SESSION_USER_KEY);
-    }
-  };
+              {import.meta.env.DEV && DemoSandboxPage && (
+                <Route path="/demo" element={<DemoSandboxPage />} />
+              )}
 
-  if (!currentUser) {
-    return <AuthScreen onAuthenticated={handleAuthenticated} />;
-  }
-
-  switch (currentUser.role) {
-    case 'CUSTOMER':
-      return <CustomerApp user={currentUser} db={db} onLogout={handleLogout} />;
-    case 'SUPPLIER_ADMIN':
-      return <SupplierAdminDashboard user={currentUser} db={db} onLogout={handleLogout} />;
-    case 'DELIVERY_STAFF':
-      return <DeliveryStaffApp user={currentUser} db={db} onLogout={handleLogout} />;
-  }
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </ErrorBoundary>
+  );
 }
 
 export default App;

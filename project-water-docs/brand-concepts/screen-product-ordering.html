@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Ordering — JalKram Concept Demo</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon-concept-1.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./concepts.css" />
+  <style>
+    .stepper { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); overflow: hidden; }
+    .stepper button { min-height: 48px; border: 0; background: var(--color-surface-muted); color: var(--color-text); font-size: 20px; font-weight: 700; cursor: pointer; }
+    .stepper button:hover { background: var(--color-primary-soft); color: var(--color-primary); }
+    .stepper output { text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .choice-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .choice-btn { min-height: 44px; padding: 8px 6px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font-family: var(--font-sans); font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; }
+    .choice-btn[aria-pressed="true"] { background: var(--color-primary-soft); border-color: var(--color-primary); color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
+  </style>
+</head>
+<body>
+  <div class="demo-strip">
+    <span><strong>Concept Demo — Sample Data</strong> · Screen 02/06: Product Ordering</span>
+    <span class="demo-strip-links">
+      <a href="./index.html">← Hub</a>
+      <a href="./screen-customer-home.html">Home</a>
+      <a href="./screen-weekly-subscription.html">Subs</a>
+      <a href="./screen-order-tracking.html">Track</a>
+    </span>
+  </div>
+
+  <div class="mobile-stage">
+    <div class="mobile-frame">
+      <header class="app-header">
+        <div class="row-start">
+          <a class="btn btn--secondary btn--sm" href="./screen-customer-home.html" aria-label="Back to Home">←</a>
+          <div>
+            <h1 class="brand-wordmark" style="margin:0;">Order 20L Water Jar</h1>
+            <span class="brand-sub">Transparent ₹ pricing · No hidden fees</span>
+          </div>
+        </div>
+        <span class="pill pill--info tnum">₹40 / jar</span>
+      </header>
+
+      <main class="app-content">
+        <!-- Product Line -->
+        <section class="panel row-between">
+          <div class="row-start" style="gap:12px;">
+            <img src="./assets/logo-concept-1-vessel.svg" width="44" height="44" alt="" style="background:var(--color-primary-soft);padding:6px;border-radius:8px;border:1px solid var(--color-primary-border);" />
+            <div>
+              <strong style="font-size:15px;">20L Treated Drinking Water Jar</strong>
+              <div class="muted">Sealed polycarbonate jar · Returnable container</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quantity & Swap -->
+        <section class="panel stack-md">
+          <div class="field">
+            <label class="label" for="qty-output">How many full jars do you need?</label>
+            <div class="stepper">
+              <button type="button" id="dec-btn" aria-label="Decrease quantity">−</button>
+              <output id="qty-output" aria-live="polite">2</output>
+              <button type="button" id="inc-btn" aria-label="Increase quantity">+</button>
+            </div>
+            <span class="small muted">Max 20 jars per single online order. Call plant for event/bulk orders.</span>
+          </div>
+
+          <hr class="divider" style="margin:0;" />
+
+          <div class="field">
+            <label class="label" for="empty-select">Empty jars you will return on this drop</label>
+            <select id="empty-select" class="select">
+              <option value="2" selected>Returning 2 empty jars (₹0 deposit)</option>
+              <option value="1">Returning 1 empty jar (1 extra jar: ₹150 deposit)</option>
+              <option value="0">No empty jars to return (2 new jars: ₹300 deposit)</option>
+            </select>
+            <span class="small muted">Deposit is <strong>100% refundable</strong> when empty jar is returned undamaged.</span>
+          </div>
+        </section>
+
+        <!-- Date, Slot & Instructions -->
+        <section class="panel stack-md">
+          <div class="field">
+            <label class="label" for="del-date">Delivery Date</label>
+            <input id="del-date" class="input tnum" type="date" value="2026-12-29" />
+          </div>
+
+          <div class="field">
+            <span class="label">Delivery Slot (Bhagalpur)</span>
+            <div class="choice-group" role="group" aria-label="Delivery slot">
+              <button type="button" class="choice-btn" aria-pressed="true" data-slot="Morning 7–10 AM">Morning<br /><span class="tnum">7–10 AM</span></button>
+              <button type="button" class="choice-btn" aria-pressed="false" data-slot="Afternoon 12–3 PM">Afternoon<br /><span class="tnum">12–3 PM</span></button>
+              <button type="button" class="choice-btn" aria-pressed="false" data-slot="Evening 4–7 PM">Evening<br /><span class="tnum">4–7 PM</span></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="del-note">Landmark / Gate Instruction (Optional)</label>
+            <textarea id="del-note" class="textarea" placeholder="Example: Ring bell twice, keep near blue iron gate"></textarea>
+          </div>
+        </section>
+
+        <!-- Upfront Price Breakdown (CCPA 2023 Anti-Drip-Pricing) -->
+        <section class="panel panel--accent-left stack-sm" aria-labelledby="bill-title">
+          <h2 id="bill-title" class="h2">Price Breakdown (No Hidden Charges)</h2>
+          <div class="list-rows">
+            <div class="list-row">
+              <span class="muted">Water refills (<span id="bill-qty" class="tnum">2</span> × ₹40)</span>
+              <strong id="bill-water" class="tnum">₹80</strong>
+            </div>
+            <div class="list-row">
+              <span class="muted">Refundable jar deposit (<span id="bill-dep-qty" class="tnum">0</span> × ₹150)</span>
+              <strong id="bill-deposit" class="tnum">₹0</strong>
+            </div>
+            <div class="list-row">
+              <span class="muted">Delivery fee (Adampur pilot zone)</span>
+              <strong class="tnum" style="color:var(--color-success);">₹0 Free</strong>
+            </div>
+            <div class="list-row">
+              <strong style="font-size:15px;">Total Payable on Delivery</strong>
+              <strong id="bill-total" class="tnum" style="font-size:18px;color:var(--color-primary);">₹80</strong>
+            </div>
+          </div>
+          <div class="small muted" style="padding-top:4px;">Pay directly via <strong>Cash</strong> or <strong>UPI</strong> to the plant / delivery staff. No forced online wallet.</div>
+        </section>
+
+        <button type="button" class="btn btn--primary btn--block btn--staff" onclick="alert('Concept Demo only — no real order placed.')">
+          Confirm Order (<span id="cta-total" class="tnum">₹80</span>)
+        </button>
+      </main>
+
+      <nav class="bottom-nav bottom-nav--5" aria-label="Customer navigation">
+        <a class="nav-item" href="./screen-customer-home.html">Home</a>
+        <a class="nav-item nav-item--active" href="./screen-product-ordering.html" aria-current="page">Order</a>
+        <a class="nav-item" href="./screen-weekly-subscription.html">Subs</a>
+        <a class="nav-item" href="./screen-order-tracking.html">Track</a>
+        <a class="nav-item" href="./index.html">Hub</a>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const price = 40;
+      const depPerJar = 150;
+      let qty = 2;
+      const qtyOut = document.getElementById('qty-output');
+      const emptySel = document.getElementById('empty-select');
+      const billQty = document.getElementById('bill-qty');
+      const billWater = document.getElementById('bill-water');
+      const billDepQty = document.getElementById('bill-dep-qty');
+      const billDeposit = document.getElementById('bill-deposit');
+      const billTotal = document.getElementById('bill-total');
+      const ctaTotal = document.getElementById('cta-total');
+
+      function rebuildEmptyOptions() {
+        const prev = Math.min(Number(emptySel.value) || 0, qty);
+        emptySel.innerHTML = '';
+        for (let r = qty; r >= 0; r--) {
+          const extra = qty - r;
+          const opt = document.createElement('option');
+          opt.value = String(r);
+          opt.textContent = r === 0
+            ? `No empty jars returned (${extra} new: ₹${extra * depPerJar} deposit)`
+            : `Returning ${r} empty jar${r > 1 ? 's' : ''} (${extra === 0 ? '₹0 deposit' : `${extra} extra: ₹${extra * depPerJar} deposit`})`;
+          if (r === prev) opt.selected = true;
+          emptySel.appendChild(opt);
+        }
+      }
+
+      function render() {
+        qtyOut.textContent = String(qty);
+        const returning = Number(emptySel.value) || 0;
+        const extra = Math.max(0, qty - returning);
+        const waterCost = qty * price;
+        const depCost = extra * depPerJar;
+        const total = waterCost + depCost;
+        billQty.textContent = String(qty);
+        billWater.textContent = `₹${waterCost}`;
+        billDepQty.textContent = String(extra);
+        billDeposit.textContent = `₹${depCost}`;
+        billTotal.textContent = `₹${total}`;
+        ctaTotal.textContent = `₹${total}`;
+      }
+
+      document.getElementById('dec-btn').addEventListener('click', () => { if (qty > 1) { qty--; rebuildEmptyOptions(); render(); } });
+      document.getElementById('inc-btn').addEventListener('click', () => { if (qty < 20) { qty++; rebuildEmptyOptions(); render(); } });
+      emptySel.addEventListener('change', render);
+      document.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.choice-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+        });
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

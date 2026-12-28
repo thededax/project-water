@@ -10,6 +10,10 @@ interface QrCodeDisplayProps {
   showActions?: boolean;
 }
 
+/**
+ * XSS-safe QR label renderer.
+ * Zero document.write() / popup HTML concatenation — uses declarative React JSX + @media print.
+ */
 export const QrCodeDisplay: React.FC<QrCodeDisplayProps> = ({
   jarId,
   qrToken,
@@ -24,7 +28,7 @@ export const QrCodeDisplay: React.FC<QrCodeDisplayProps> = ({
     QRCode.toDataURL(qrToken, {
       width: size * 2,
       margin: 2,
-      color: { dark: '#0f172a', light: '#ffffff' },
+      color: { dark: '#111C22', light: '#FFFFFF' },
       errorCorrectionLevel: 'M',
     })
       .then((url) => {
@@ -46,80 +50,45 @@ export const QrCodeDisplay: React.FC<QrCodeDisplayProps> = ({
     link.click();
   };
 
-  const handlePrint = () => {
-    const printWin = window.open('', '_blank', 'width=420,height=520');
-    if (!printWin) {
-      window.print();
-      return;
-    }
-    printWin.document.write(`
-      <html>
-        <head>
-          <title>QR Label - ${jarId}</title>
-          <style>
-            body { font-family: system-ui, sans-serif; display: flex; justify-content: center; padding: 24px; }
-            .label { border: 2px solid #0f172a; border-radius: 12px; padding: 20px; text-align: center; width: 280px; }
-            .supplier { font-size: 12px; font-weight: 700; color: #0369a1; text-transform: uppercase; letter-spacing: 0.05em; }
-            .jar-id { font-size: 22px; font-weight: 800; margin: 6px 0; font-family: monospace; }
-            .token { font-size: 11px; color: #475569; font-family: monospace; word-break: break-all; }
-            img { width: 200px; height: 200px; margin: 10px 0; }
-            .footer { font-size: 10px; color: #64748b; margin-top: 8px; }
-          </style>
-        </head>
-        <body>
-          <div class="label">
-            <div class="supplier">${supplierName}</div>
-            <div class="jar-id">${jarId}</div>
-            <img src="${dataUrl}" alt="${jarId}" />
-            <div class="token">${qrToken}</div>
-            <div class="footer">20L Packaged Drinking Water • Scan to Verify</div>
-          </div>
-          <script>window.onload = () => { window.print(); }</script>
-        </body>
-      </html>
-    `);
-    printWin.document.close();
-  };
-
   return (
-    <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-4">
-      <div className="text-[11px] font-semibold tracking-wider text-sky-700 uppercase">
-        {supplierName}
-      </div>
-      <div className="mt-1 font-mono text-lg font-bold text-slate-900">{jarId}</div>
+    <div className="flex flex-col items-center rounded-lg border border-border-hair bg-surface p-4 text-center break-inside-avoid">
+      <div className="text-[11px] font-bold tracking-wider text-petrol uppercase">{supplierName}</div>
+      <div className="mt-1 font-mono text-lg font-bold text-ink tabular-nums">{jarId}</div>
       {dataUrl ? (
         <img
           src={dataUrl}
           alt={`QR code for ${jarId}`}
           style={{ width: size, height: size }}
-          className="my-2 rounded border border-slate-100"
+          className="my-2 rounded border border-border-hair bg-white"
         />
       ) : (
         <div
           style={{ width: size, height: size }}
-          className="my-2 flex items-center justify-center rounded bg-slate-100 text-xs text-slate-500"
+          className="my-2 flex items-center justify-center rounded border border-border-hair bg-porcelain text-xs text-ink-muted"
         >
           Generating QR...
         </div>
       )}
-      <div className="font-mono text-[11px] text-slate-500">{qrToken}</div>
+      <div className="max-w-full break-all font-mono text-[11px] text-ink-muted">{qrToken}</div>
+      <div className="mt-1 text-[10px] font-medium text-ink-muted">20L Drinking Water • Scan to Verify</div>
       {showActions && (
-        <div className="mt-3 flex w-full gap-2">
+        <div className="no-print mt-3 flex w-full gap-2">
           <button
             type="button"
             onClick={handleDownload}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            disabled={!dataUrl}
+            className="tap-target flex flex-1 items-center justify-center gap-1.5 rounded-md border border-border-hair bg-porcelain px-3 py-2 text-xs font-semibold text-ink hover:bg-border-hair/40 disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" />
-            Download PNG
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            PNG
           </button>
           <button
             type="button"
-            onClick={handlePrint}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-sky-700 px-3 py-2 text-xs font-medium text-white hover:bg-sky-800"
+            onClick={() => window.print()}
+            className="tap-target flex flex-1 items-center justify-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-petrol-dark"
           >
-            <Printer className="h-3.5 w-3.5" />
-            Print Label
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            Print
           </button>
         </div>
       )}

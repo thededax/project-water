@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delivery Staff Screen — JalKram Concept Demo</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon-concept-1.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./concepts.css" />
+  <style>
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: var(--color-surface-muted); border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+    .mode-btn { min-height: 46px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--color-text-muted); font-family: var(--font-sans); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .mode-btn[aria-pressed="true"] { background: var(--color-primary); color: #FFFFFF; }
+    .mode-btn--empty[aria-pressed="true"] { background: var(--color-accent-hover); color: #FFFFFF; }
+    .scanner-box { border: 2px dashed var(--color-border-strong); border-radius: var(--radius-card); background: var(--color-surface); padding: 20px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .offline-banner { background: var(--color-warning-soft); border-bottom: 1px solid var(--color-warning-border); color: var(--color-warning); padding: 8px 14px; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="demo-strip">
+    <span><strong>Concept Demo — Sample Data</strong> · Screen 06/06: Delivery Staff (One-Handed Mobile)</span>
+    <span class="demo-strip-links">
+      <a href="./index.html">← Hub</a>
+      <a href="./screen-supplier-dashboard.html">Supplier</a>
+      <a href="./screen-customer-home.html">Customer</a>
+    </span>
+  </div>
+
+  <div class="mobile-stage">
+    <div class="mobile-frame">
+      <!-- High-Sunlight Dark Petrol Header -->
+      <header class="app-header app-header--dark">
+        <div class="brand-inline">
+          <img src="./assets/logo-concept-1-vessel.svg" width="30" height="30" alt="" style="background:#FFFFFF;border-radius:6px;padding:3px;" />
+          <div>
+            <span class="brand-wordmark">Ramesh Yadav</span>
+            <span class="brand-sub muted">Delivery Staff · Adampur Route</span>
+          </div>
+        </div>
+        <span class="pill pill--success tnum" style="border-color:#166534;">2 / 5 Done</span>
+      </header>
+
+      <!-- Honest Offline Queue Indicator (NEVER falsely claims "synced"!) -->
+      <div class="offline-banner" role="status">
+        <span>Offline queue: <strong class="tnum">1 scan pending sync</strong></span>
+        <span class="mono small">WAIT NET</span>
+      </div>
+
+      <main class="app-content">
+        <!-- Active Drop Card (Huge readability + visible instructions + tel: button) -->
+        <section class="panel panel--accent-left stack-md" aria-labelledby="stop-title">
+          <div class="row-between">
+            <div>
+              <span class="mono small muted">ORD-1005 · Morning 7–10 AM</span>
+              <h1 id="stop-title" class="h1" style="margin-top:2px;">Rahul Kumar</h1>
+              <div style="font-size:13.5px;color:var(--color-text);margin-top:2px;">Flat 2B, Near Manik Sarkar Chowk, Adampur</div>
+            </div>
+          </div>
+
+          <!-- Delivery Note Visible to Rider! (Fixes audit gap) -->
+          <div class="panel--muted small" style="padding:10px 12px;border-left:3px solid var(--color-accent);">
+            <strong>Gate Note:</strong> Ring bell twice, keep jars near blue iron gate.
+          </div>
+
+          <div class="grid-2">
+            <a class="btn btn--secondary btn--staff" href="tel:+919999999999">Call Customer</a>
+            <button type="button" class="btn btn--ghost-danger btn--staff" onclick="alert('Concept Demo: Select failure reason (Locked / Not home / Wrong address).')">Report Issue</button>
+          </div>
+        </section>
+
+        <!-- Progress Count: Unambiguous Required vs Scanned -->
+        <section class="grid-2" aria-label="Order scan progress">
+          <div class="panel stack-sm" style="padding:12px 14px;">
+            <span class="small muted">Full Delivered</span>
+            <p class="kpi-value" style="color:var(--color-primary);">1 / 2</p>
+          </div>
+          <div class="panel stack-sm" style="padding:12px 14px;">
+            <span class="small muted">Empty Collected</span>
+            <p class="kpi-value" style="color:var(--color-accent-text);">0 / 2</p>
+          </div>
+        </section>
+
+        <!-- Scan Mode Toggle: DELIVER FULL vs COLLECT EMPTY -->
+        <section class="stack-md" aria-label="QR Scanner workflow">
+          <div class="mode-switch" role="group" aria-label="Scan mode">
+            <button type="button" id="mode-full" class="mode-btn" aria-pressed="true">DELIVER FULL JAR</button>
+            <button type="button" id="mode-empty" class="mode-btn mode-btn--empty" aria-pressed="false">COLLECT EMPTY</button>
+          </div>
+
+          <div class="scanner-box">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0C4A5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-4z"/></svg>
+            <div>
+              <strong id="scan-label" style="font-size:15px;">Ready to Scan Full Jar QR</strong>
+              <div class="small muted">Continuous scan stays active for multi-jar drops</div>
+            </div>
+            <button type="button" class="btn btn--primary btn--block btn--staff" onclick="alert('Concept Demo: Camera scanner stays open between jars.')">Start Camera Scan</button>
+          </div>
+
+          <!-- Manual Jar ID Fallback (Essential when wet/scratched sticker or low light!) -->
+          <div class="panel stack-sm">
+            <label class="label" for="manual-jar">Camera failed or sticker wet? Enter Jar ID manually</label>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
+              <input id="manual-jar" class="input mono" type="text" placeholder="JAR-BGP-000125" style="min-height:48px;" />
+              <button type="button" class="btn btn--secondary btn--staff" onclick="alert('Concept Demo: Manual ID validated locally & queued.')">Verify</button>
+            </div>
+          </div>
+
+          <!-- Cash / UPI Collection Confirmation -->
+          <div class="panel row-between">
+            <div>
+              <strong style="font-size:14px;">Collect on Drop: <span class="tnum">₹80</span></strong>
+              <div class="small muted">Confirm Cash or UPI received (optional note)</div>
+            </div>
+            <span class="pill pill--warn">COD / UPI</span>
+          </div>
+
+          <button type="button" class="btn btn--primary btn--block btn--staff" disabled>Complete Delivery (Scan 1 More Full Jar)</button>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="Staff navigation">
+        <a class="nav-item" href="./screen-supplier-dashboard.html">Today</a>
+        <a class="nav-item nav-item--active" href="./screen-delivery-staff.html" aria-current="page">QR Scan</a>
+        <a class="nav-item" href="./screen-order-tracking.html">Orders</a>
+        <a class="nav-item" href="./index.html">Hub</a>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const fullBtn = document.getElementById('mode-full');
+      const emptyBtn = document.getElementById('mode-empty');
+      const scanLabel = document.getElementById('scan-label');
+      fullBtn.addEventListener('click', () => {
+        fullBtn.setAttribute('aria-pressed', 'true');
+        emptyBtn.setAttribute('aria-pressed', 'false');
+        scanLabel.textContent = 'Ready to Scan Full Jar QR';
+      });
+      emptyBtn.addEventListener('click', () => {
+        emptyBtn.setAttribute('aria-pressed', 'true');
+        fullBtn.setAttribute('aria-pressed', 'false');
+        scanLabel.textContent = 'Ready to Scan Empty Jar Return QR';
+      });
+    })();
+  </script>
+</body>
+</html>

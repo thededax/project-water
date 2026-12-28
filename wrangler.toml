@@ -1,0 +1,14 @@
+name = "project-water"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "project-water-db"
+database_id = "2e454f46-ed91-4226-8293-4ce6d0dd7da3"
+migrations_dir = "migrations"
+
+[vars]
+FIREBASE_PROJECT_ID = "replace-with-firebase-project-id"
+PILOT_SUPPLIER_ID = "SUP-BGP-01"
+ALLOWED_ORIGINS = "https://project-water.pages.dev,http://localhost:8788,http://127.0.0.1:8788,http://localhost:5173"

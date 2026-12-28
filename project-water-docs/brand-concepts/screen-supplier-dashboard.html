@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supplier Dashboard — JalKram Concept Demo</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon-concept-1.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./concepts.css" />
+  <style>
+    .admin-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - 34px); }
+    .sidebar { background: var(--color-secondary); color: #FFFFFF; padding: 18px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+    .side-nav { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; }
+    .side-link { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: var(--radius-control); color: var(--color-secondary-muted); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+    .side-link:hover { background: rgba(255,255,255,0.08); color: #FFFFFF; text-decoration: none; }
+    .side-link--active { background: var(--color-primary); color: #FFFFFF; }
+    .admin-main { padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 18px; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .custody-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .custody-cell { background: var(--color-surface-muted); border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: 10px 12px; }
+    @media (max-width: 960px) {
+      .admin-shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; align-items: center; flex-wrap: wrap; padding: 12px 16px; }
+      .side-nav { flex-direction: row; flex-wrap: wrap; margin-top: 0; }
+      .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .custody-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .admin-main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-strip">
+    <span><strong>Concept Demo — Sample Data</strong> · Screen 05/06: Supplier Dashboard (Desktop-First) · All numbers are illustrative sample records, NOT live revenue.</span>
+    <span class="demo-strip-links">
+      <a href="./index.html">← Hub</a>
+      <a href="./screen-customer-home.html">Customer</a>
+      <a href="./screen-delivery-staff.html">Staff App</a>
+    </span>
+  </div>
+
+  <div class="admin-shell">
+    <aside class="sidebar" aria-label="Supplier navigation">
+      <div>
+        <div class="brand-inline" style="padding:0 6px;">
+          <img src="./assets/logo-concept-1-dark.svg" width="180" height="44" alt="JalKram dark lockup" style="max-width:100%;height:auto;" />
+        </div>
+        <nav class="side-nav">
+          <a class="side-link side-link--active" href="#overview">Today's Ops <span class="mono small">5</span></a>
+          <a class="side-link" href="#custody">Jar Inventory</a>
+          <a class="side-link" href="#dispatch">Orders &amp; Slots</a>
+          <a class="side-link" href="#dispatch">Subscriptions</a>
+          <a class="side-link" href="#dispatch">Payments Ledger</a>
+          <a class="side-link" href="./screen-delivery-staff.html">Staff View →</a>
+        </nav>
+      </div>
+      <div class="small" style="color:var(--color-secondary-muted);padding:0 8px;">
+        <strong>Ganga Pure Waters (Sample)</strong>
+        <div>Bhagalpur Plant · Single-Supplier Pilot</div>
+      </div>
+    </aside>
+
+    <main class="admin-main" id="overview">
+      <header class="row-between" style="flex-wrap:wrap;gap:12px;">
+        <div>
+          <h1 class="h1" style="font-size:22px;">Today's Operations — Mon, 28 Dec</h1>
+          <p class="muted" style="margin:2px 0 0;">Zero fake charts · Live count model: <strong>Required · Assigned · Delivered · Pending</strong></p>
+        </div>
+        <div class="row-start">
+          <button type="button" class="btn btn--secondary btn--sm" onclick="alert('Concept Demo: Print QR batch.')">Print QR Labels</button>
+          <button type="button" class="btn btn--primary btn--sm" onclick="alert('Concept Demo: Register new 20L jar.')">+ Register Jar</button>
+        </div>
+      </header>
+
+      <!-- Honest Operational KPI Row (4 flat numbers, zero fake trend badges) -->
+      <section class="kpi-row" aria-label="Today's key counts">
+        <div class="panel stack-sm">
+          <span class="small muted">Jars Required Today</span>
+          <p class="kpi-value">14</p>
+          <span class="small muted tnum">Across 5 active orders</span>
+        </div>
+        <div class="panel stack-sm">
+          <span class="small muted">Delivered Today</span>
+          <p class="kpi-value" style="color:var(--color-success);">6</p>
+          <span class="small muted tnum">8 pending in morning/eve</span>
+        </div>
+        <div class="panel panel--warn-left stack-sm">
+          <span class="small muted">Empties Awaiting Return</span>
+          <p class="kpi-value" style="color:var(--color-accent-text);">5</p>
+          <span class="small muted">Flagged for collection</span>
+        </div>
+        <div class="panel stack-sm">
+          <span class="small muted">Outstanding Due</span>
+          <p class="kpi-value">₹1,240</p>
+          <span class="small muted tnum">Sample unpaid ledger</span>
+        </div>
+      </section>
+
+      <!-- Serialized Jar Custody Strip (Unique Blue-Ocean Moat!) -->
+      <section class="panel stack-sm" id="custody" aria-labelledby="custody-title">
+        <div class="row-between">
+          <h2 id="custody-title" class="h2">Jar Inventory Custody Breakdown (Sample: 60 Serialized Jars)</h2>
+          <span class="mono small muted">Total = 60</span>
+        </div>
+        <div class="custody-strip">
+          <div class="custody-cell">
+            <div class="small muted">Available at Plant</div>
+            <div class="kpi-value" style="font-size:22px;color:var(--color-success);">21</div>
+          </div>
+          <div class="custody-cell">
+            <div class="small muted">Reserved / With Staff</div>
+            <div class="kpi-value" style="font-size:22px;color:var(--color-primary);">8</div>
+          </div>
+          <div class="custody-cell">
+            <div class="small muted">With Customers</div>
+            <div class="kpi-value" style="font-size:22px;">23</div>
+          </div>
+          <div class="custody-cell">
+            <div class="small muted">Empty Awaiting Return</div>
+            <div class="kpi-value" style="font-size:22px;color:var(--color-accent-text);">5</div>
+          </div>
+          <div class="custody-cell">
+            <div class="small muted">Damaged / Retired</div>
+            <div class="kpi-value" style="font-size:22px;color:var(--color-error);">3</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slot-Grouped Dispatch Table (Flat, hairline dividers, right-aligned tabular numerals) -->
+      <section class="panel stack-sm" id="dispatch" aria-labelledby="dispatch-title">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <h2 id="dispatch-title" class="h2">Dispatch Queue — Morning &amp; Afternoon Slots</h2>
+          <span class="pill pill--neutral">Filter: Today (28 Dec)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer &amp; Locality</th>
+                <th>Slot</th>
+                <th class="num">Qty</th>
+                <th>Assigned Jars / Staff</th>
+                <th>Status</th>
+                <th class="num">Due (₹)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono" style="font-weight:600;">ORD-1005</td>
+                <td><strong>Rahul Kumar</strong><div class="small muted">Adampur · Manik Sarkar Chowk</div></td>
+                <td class="tnum">7–10 AM</td>
+                <td class="num">2</td>
+                <td><span class="mono small">JAR-000124..125</span><div class="small muted">Ramesh Yadav</div></td>
+                <td><span class="pill pill--info">Out for Delivery</span></td>
+                <td class="num">80</td>
+                <td><button type="button" class="btn btn--secondary btn--sm">Details</button></td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:600;">ORD-1006</td>
+                <td><strong>Apex Coaching Library</strong><div class="small muted">Bhikhanpur · Opp. Gumti No. 3</div></td>
+                <td class="tnum">7–10 AM</td>
+                <td class="num">4</td>
+                <td><span class="small muted">0 / 4 assigned</span></td>
+                <td><span class="pill pill--warn">Needs Staff</span></td>
+                <td class="num">160</td>
+                <td><button type="button" class="btn btn--primary btn--sm">Assign (0/4)</button></td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:600;">ORD-1007</td>
+                <td><strong>Priya Verma</strong><div class="small muted">Tilkamanjhi · Near Court Rd</div></td>
+                <td class="tnum">12–3 PM</td>
+                <td class="num">2</td>
+                <td><span class="mono small">JAR-000131..132</span><div class="small muted">Suresh Mahto</div></td>
+                <td><span class="pill pill--success">Delivered</span></td>
+                <td class="num">0</td>
+                <td><button type="button" class="btn btn--secondary btn--sm">Receipt</button></td>
+              </tr>
+              <tr>
+                <td class="mono" style="font-weight:600;">ORD-1008</td>
+                <td><strong>Gupta Clinic</strong><div class="small muted">Khanjarpur · Near SM College</div></td>
+                <td class="tnum">4–7 PM</td>
+                <td class="num">3</td>
+                <td><span class="small muted">0 / 3 assigned</span></td>
+                <td><span class="pill pill--neutral">Confirmed</span></td>
+                <td class="num">120</td>
+                <td><button type="button" class="btn btn--primary btn--sm">Assign (0/3)</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

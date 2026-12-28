@@ -3,5 +3,8 @@ dist/
 .env
 .env.local
 .env.*.local
+.dev.vars
+.wrangler/
+backups/
 *.tsbuildinfo
 .DS_Store

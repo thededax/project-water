@@ -94,7 +94,7 @@ export function orderStatusBadgeClass(status: OrderStatus): string {
       return 'bg-sky-50 text-sky-700 border-sky-200';
     case 'Preparing':
     case 'Accepted':
-      return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      return 'bg-sky-50 text-sky-900 border-sky-200';
     case 'Pending':
       return 'bg-amber-50 text-amber-700 border-amber-200';
     case 'Cancelled':
@@ -121,7 +121,7 @@ export function jarStatusBadgeClass(status: JarStatus): string {
     case 'ASSIGNED_TO_DELIVERY_STAFF':
       return 'bg-sky-50 text-sky-700 border-sky-200';
     case 'WITH_CUSTOMER':
-      return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      return 'bg-sky-50 text-sky-900 border-sky-200';
     case 'EMPTY_AWAITING_COLLECTION':
     case 'RETURNED_TO_PLANT':
     case 'UNDER_INSPECTION':

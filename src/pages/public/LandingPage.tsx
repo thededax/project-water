@@ -52,10 +52,16 @@ export const LandingPage: React.FC = () => {
             ) : (
               <>
                 <Link
-                  to="/login"
-                  className="tap-target inline-flex items-center rounded-md px-3.5 text-sm font-semibold text-ink hover:bg-porcelain"
+                  to="/login/customer"
+                  className="tap-target inline-flex items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-porcelain"
                 >
-                  Log in
+                  Customer Login
+                </Link>
+                <Link
+                  to="/login/supplier"
+                  className="tap-target hidden items-center rounded-md border border-border-input px-3 text-sm font-semibold text-ink hover:bg-porcelain sm:inline-flex"
+                >
+                  Supplier Login
                 </Link>
                 <Link
                   to="/signup"
@@ -224,8 +230,11 @@ export const LandingPage: React.FC = () => {
             <Link to="/policies" className="font-semibold text-petrol hover:underline">
               Pricing &amp; Deposit Policies
             </Link>
-            <Link to="/login" className="hover:underline">
-              Portal Login
+            <Link to="/login/customer" className="hover:underline">
+              Customer Login
+            </Link>
+            <Link to="/login/supplier" className="font-semibold text-ink hover:underline">
+              Supplier / Staff Login
             </Link>
           </div>
         </div>

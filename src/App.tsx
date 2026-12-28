@@ -67,6 +67,8 @@ export function App() {
               <Route path="/" element={<HomeRedirect />} />
               <Route path="/policies" element={<PoliciesPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/login/customer" element={<LoginPage defaultRole="customer" />} />
+              <Route path="/login/supplier" element={<LoginPage defaultRole="supplier" />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/onboarding" element={<OnboardingPage />} />

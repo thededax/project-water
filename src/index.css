@@ -1,16 +1,115 @@
 @import "tailwindcss";
 
+/* Direction A: Mineral Petrol & Porcelain — Flat solid surfaces, WCAG 2.2 AA+ */
+@theme {
+  --color-petrol: #0C4A5B;
+  --color-petrol-dark: #083542;
+  --color-petrol-light: #E6F0F3;
+  --color-slate-deep: #1E3540;
+  --color-amber-solid: #B45309;
+  --color-amber-text: #92400E;
+  --color-accent-text: #92400E;
+  --color-amber-soft: #FEF3C7;
+  --color-porcelain: #F4F6F7;
+  --color-surface: #FFFFFF;
+  --color-ink: #111C22;
+  --color-ink-muted: #4A5B65;
+  --color-border-hair: #D5DEE2;
+  --color-border-input: #647984;
+  --color-disabled-bg: #E2E8EC;
+  --color-disabled-text: #556670;
+
+  --font-sans: 'Plus Jakarta Sans', 'Hind', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
-  body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  html {
+    background-color: #F4F6F7;
+    color: #111C22;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
   }
+
+  body {
+    min-height: 100vh;
+    background-color: #F4F6F7;
+    color: #111C22;
+  }
+
   code, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono);
+  }
+
+  /* DA-01 / A11Y-02: Form controls meet WCAG 2.2 SC 1.4.11 (>= 3:1 non-text contrast on #FFFFFF) */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    border-color: #647984;
+  }
+
+  /* DA-11: High-contrast disabled button state (4.82:1 on #E2E8EC instead of faded opacity-50) */
+  button:disabled {
+    background-color: #E2E8EC !important;
+    color: #556670 !important;
+    border-color: #B8C4CA !important;
+    opacity: 1 !important;
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0C4A5B;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.tap-target-lg {
+  min-height: 48px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: #0C4A5B;
+  color: #FFFFFF;
+  padding: 12px 16px;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 0 0 6px 0;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 @media print {
   .no-print {
     display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+  .print-only {
+    display: block !important;
   }
 }

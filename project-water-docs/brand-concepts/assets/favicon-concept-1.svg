@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="JalKram favicon">
+  <rect width="32" height="32" rx="6" fill="#0C4A5B"/>
+  <!-- Simplified high-contrast 20L jar silhouette legible at 16x16 -->
+  <rect x="12" y="4" width="8" height="3.5" rx="1" fill="#FFFFFF"/>
+  <rect x="8.5" y="9.5" width="15" height="18" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2.75"/>
+  <rect x="11.5" y="15" width="9" height="2.75" rx="0.75" fill="#FFFFFF"/>
+  <rect x="11.5" y="20.5" width="5.5" height="2.75" rx="0.75" fill="#F59E0B"/>
+</svg>

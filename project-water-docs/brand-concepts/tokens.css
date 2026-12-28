@@ -1,0 +1,77 @@
+/* ============================================================================
+   Project Water — Brand Design Tokens (Direction A: Mineral Petrol & Porcelain)
+   Working Concept Name: JalKram (जलक्रम) — Subject to Parent Approval
+   Zero gradients · Zero glassmorphism · WCAG 2.2 AA verified
+   ============================================================================ */
+
+:root {
+  /* Brand Palette */
+  --color-primary: #0C4A5B;          /* White text on Primary: 9.78:1 (AAA) */
+  --color-primary-hover: #083643;    /* White text: 12.97:1 (AAA) */
+  --color-primary-soft: #E3F0F3;     /* Primary text on Soft: 8.40:1 (AAA) */
+  --color-primary-border: #9CC4CF;
+
+  --color-secondary: #1E3540;        /* Dark chrome / staff header: 12.82:1 */
+  --color-secondary-muted: #D2E3E8;  /* Muted text on Secondary: 9.70:1 */
+
+  --color-accent: #B45309;           /* Solid attention bar/pill; white text: 5.02:1 */
+  --color-accent-hover: #92400E;
+  --color-accent-text: #92400E;      /* On white: 7.09:1 | On soft: 6.37:1 */
+  --color-accent-soft: #FEF3C7;
+  --color-accent-border: #FCD34D;
+
+  /* Neutrals & Flat Solid Surfaces */
+  --color-bg: #F4F6F7;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #EBF0F2;
+
+  --color-text: #111C22;             /* On white: 17.31:1 | On bg: 15.97:1 */
+  --color-text-muted: #465863;       /* On white: 7.40:1 | On bg: 6.83:1 */
+
+  --color-border: #C7D3D9;           /* Hairline structural divider */
+  --color-border-strong: #647984;    /* Interactive inputs/buttons: 4.56:1 */
+
+  /* Semantic Feedback */
+  --color-success: #166534;          /* On white: 7.13:1 | On soft: 6.49:1 */
+  --color-success-soft: #DCFCE7;
+  --color-success-border: #86EFAC;
+
+  --color-warning: #92400E;          /* On soft: 6.37:1 */
+  --color-warning-solid: #B45309;
+  --color-warning-soft: #FEF3C7;
+  --color-warning-border: #FCD34D;
+
+  --color-error: #991B1B;            /* On white: 8.31:1 | On soft: 6.80:1 */
+  --color-error-soft: #FEE2E2;
+  --color-error-border: #FCA5A5;
+
+  --color-disabled-bg: #E2E8EC;
+  --color-disabled-text: #556670;    /* On disabled bg: 4.82:1 */
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Hind', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing Grid (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Controlled Flat Radii */
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-pill: 9999px;
+
+  /* Elevation (Flat utility pattern) */
+  --shadow-none: none;
+  --shadow-popover: 0 2px 6px rgba(17, 28, 34, 0.08);
+
+  /* Ergonomics & Accessibility */
+  --tap-min: 44px;
+  --tap-staff: 48px;
+  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #0C4A5B;
+}

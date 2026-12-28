@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Tracking — JalKram Concept Demo</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon-concept-1.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./concepts.css" />
+  <style>
+    .timeline { display: flex; flex-direction: column; gap: 0; padding-left: 8px; }
+    .t-step { position: relative; padding: 0 0 16px 22px; border-left: 2px solid var(--color-border); }
+    .t-step:last-child { border-left-color: transparent; padding-bottom: 0; }
+    .t-step--done { border-left-color: var(--color-success); }
+    .t-dot { position: absolute; left: -7px; top: 2px; width: 12px; height: 12px; border-radius: 9999px; background: var(--color-surface); border: 2px solid var(--color-border-strong); }
+    .t-step--done .t-dot { background: var(--color-success); border-color: var(--color-success); }
+    .t-step--active .t-dot { background: var(--color-primary); border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-soft); }
+  </style>
+</head>
+<body>
+  <div class="demo-strip">
+    <span><strong>Concept Demo — Sample Data</strong> · Screen 04/06: Order Tracking</span>
+    <span class="demo-strip-links">
+      <a href="./index.html">← Hub</a>
+      <a href="./screen-customer-home.html">Home</a>
+      <a href="./screen-product-ordering.html">Order</a>
+      <a href="./screen-weekly-subscription.html">Subs</a>
+    </span>
+  </div>
+
+  <div class="mobile-stage">
+    <div class="mobile-frame">
+      <header class="app-header">
+        <div class="row-start">
+          <a class="btn btn--secondary btn--sm" href="./screen-customer-home.html" aria-label="Back to Home">←</a>
+          <div>
+            <h1 class="brand-wordmark mono" style="margin:0;">ORD-1005</h1>
+            <span class="brand-sub tnum">Mon, 28 Dec · Morning 7:00–10:00 AM</span>
+          </div>
+        </div>
+        <span class="pill pill--info">Out for Delivery</span>
+      </header>
+
+      <main class="app-content">
+        <!-- Delivery Rider Contact -->
+        <section class="panel panel--accent-left row-between">
+          <div>
+            <span class="small muted">Assigned Delivery Staff</span>
+            <div style="font-size:15px;font-weight:700;">Ramesh Yadav</div>
+            <div class="small muted">E-Rickshaw Route · Adampur–Tilkamanjhi</div>
+          </div>
+          <a class="btn btn--primary btn--sm" href="tel:+919999999999" aria-label="Call rider Ramesh Yadav">Call Rider</a>
+        </section>
+
+        <!-- Vertical Flat Timeline -->
+        <section class="panel stack-md" aria-labelledby="tl-title">
+          <h2 id="tl-title" class="h2">Delivery Progress</h2>
+          <div class="timeline">
+            <div class="t-step t-step--done">
+              <span class="t-dot" aria-hidden="true"></span>
+              <strong>Order Confirmed</strong>
+              <div class="small muted tnum">06:32 AM · 2 × 20L jars reserved</div>
+            </div>
+            <div class="t-step t-step--done">
+              <span class="t-dot" aria-hidden="true"></span>
+              <strong>Jars Dispatched from Plant</strong>
+              <div class="small muted tnum">07:10 AM · QR verified by plant admin</div>
+            </div>
+            <div class="t-step t-step--active">
+              <span class="t-dot" aria-hidden="true"></span>
+              <strong style="color:var(--color-primary);">Out for Delivery</strong>
+              <div class="small muted">Expected inside 7:00–10:00 AM slot. Keep empty jars near gate.</div>
+            </div>
+            <div class="t-step">
+              <span class="t-dot" aria-hidden="true"></span>
+              <span class="muted">Delivered &amp; Empty Jars Scanned</span>
+              <div class="small muted">Rider scans full jars delivered &amp; empty jars collected</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Serialized Jar Custody Details (Unique Differentiator!) -->
+        <section class="panel stack-sm" aria-labelledby="qr-title">
+          <div class="row-between">
+            <h2 id="qr-title" class="h2">Tracked Jars on This Order</h2>
+            <span class="small muted tnum">2 / 2 assigned</span>
+          </div>
+          <div class="list-rows">
+            <div class="list-row">
+              <div>
+                <div class="mono" style="font-weight:600;">JAR-BGP-000124</div>
+                <div class="small muted">Full 20L · Reserved for your order</div>
+              </div>
+              <span class="pill pill--info">In Transit</span>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="mono" style="font-weight:600;">JAR-BGP-000125</div>
+                <div class="small muted">Full 20L · Reserved for your order</div>
+              </div>
+              <span class="pill pill--info">In Transit</span>
+            </div>
+          </div>
+          <p class="small muted" style="margin:6px 0 0;">Verify the sticker code on delivery. Empty jars to return: <span class="mono" style="color:var(--color-text);">JAR-BGP-000041</span>, <span class="mono" style="color:var(--color-text);">JAR-BGP-000042</span>.</p>
+        </section>
+
+        <!-- Payment & Address Summary -->
+        <section class="panel stack-sm">
+          <div class="row-between">
+            <span class="muted">Payment Status</span>
+            <span class="pill pill--warn">Pending · ₹80</span>
+          </div>
+          <div class="row-between">
+            <span class="muted">Delivery Address</span>
+            <span style="text-align:right;font-size:13px;">Flat 2B, Adampur<br /><span class="muted">Near Manik Sarkar Chowk</span></span>
+          </div>
+          <div class="row-between">
+            <span class="muted">Gate Note</span>
+            <span class="small">Ring bell twice</span>
+          </div>
+        </section>
+
+        <a class="btn btn--secondary btn--block" href="https://wa.me/919999999999" target="_blank" rel="noopener">Report Issue via WhatsApp</a>
+      </main>
+
+      <nav class="bottom-nav bottom-nav--5" aria-label="Customer navigation">
+        <a class="nav-item" href="./screen-customer-home.html">Home</a>
+        <a class="nav-item" href="./screen-product-ordering.html">Order</a>
+        <a class="nav-item" href="./screen-weekly-subscription.html">Subs</a>
+        <a class="nav-item nav-item--active" href="./screen-order-tracking.html" aria-current="page">Track</a>
+        <a class="nav-item" href="./index.html">Hub</a>
+      </nav>
+    </div>
+  </div>
+</body>
+</html>

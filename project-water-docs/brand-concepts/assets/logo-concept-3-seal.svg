@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="title-c3">
+  <title id="title-c3">Concept 3 — The Water Seal Grid (QR custody mark)</title>
+  <!-- Three QR-style alignment corners -->
+  <rect x="8" y="8" width="19" height="19" rx="2.5" fill="none" stroke="#0C4A5B" stroke-width="4.5"/>
+  <rect x="14.5" y="14.5" width="6" height="6" rx="1" fill="#0C4A5B"/>
+
+  <rect x="37" y="8" width="19" height="19" rx="2.5" fill="none" stroke="#0C4A5B" stroke-width="4.5"/>
+  <rect x="43.5" y="14.5" width="6" height="6" rx="1" fill="#0C4A5B"/>
+
+  <rect x="8" y="37" width="19" height="19" rx="2.5" fill="none" stroke="#0C4A5B" stroke-width="4.5"/>
+  <rect x="14.5" y="43.5" width="6" height="6" rx="1" fill="#0C4A5B"/>
+
+  <!-- Fourth quadrant: crisp water-level verification bars -->
+  <rect x="35" y="35" width="23" height="5" rx="1.5" fill="#0C4A5B"/>
+  <rect x="35" y="44" width="16" height="5" rx="1.5" fill="#B45309"/>
+  <rect x="35" y="53" width="23" height="5" rx="1.5" fill="#1E3540"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="title-c2">
+  <title id="title-c2">Concept 2 — The Return Loop (full and empty exchange mark)</title>
+  <!-- Upper-left arc arrow: Full delivered -->
+  <path d="M14 34V22C14 17.582 17.582 14 22 14H41" fill="none" stroke="#0C4A5B" stroke-width="6" stroke-linecap="square" stroke-linejoin="round"/>
+  <path d="M36 7L46 14L36 21" fill="none" stroke="#0C4A5B" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="round"/>
+  <!-- Lower-right arc arrow: Empty returned -->
+  <path d="M50 30V42C50 46.418 46.418 50 42 50H23" fill="none" stroke="#1E3540" stroke-width="6" stroke-linecap="square" stroke-linejoin="round"/>
+  <path d="M28 43L18 50L28 57" fill="none" stroke="#1E3540" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="round"/>
+  <!-- Central level bar: 20L unit -->
+  <rect x="24" y="29" width="16" height="6" rx="1.5" fill="#B45309"/>
+</svg>

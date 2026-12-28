@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Subscription — JalKram Concept Demo</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon-concept-1.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./concepts.css" />
+  <style>
+    .day-pills { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .day-pill { min-height: 36px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); font-size: 12px; font-weight: 700; border: 1px solid var(--color-border); background: var(--color-surface-muted); color: var(--color-text-muted); }
+    .day-pill--on { background: var(--color-primary); border-color: var(--color-primary); color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="demo-strip">
+    <span><strong>Concept Demo — Sample Data</strong> · Screen 03/06: Weekly Subscription</span>
+    <span class="demo-strip-links">
+      <a href="./index.html">← Hub</a>
+      <a href="./screen-customer-home.html">Home</a>
+      <a href="./screen-product-ordering.html">Order</a>
+      <a href="./screen-order-tracking.html">Track</a>
+    </span>
+  </div>
+
+  <div class="mobile-stage">
+    <div class="mobile-frame">
+      <header class="app-header">
+        <div>
+          <h1 class="brand-wordmark" style="margin:0;">Weekly Subscriptions</h1>
+          <span class="brand-sub">Pause, skip, or cancel anytime before 6:00 AM</span>
+        </div>
+        <button type="button" class="btn btn--primary btn--sm" onclick="alert('Concept Demo: New Plan builder opens here.')">+ New Plan</button>
+      </header>
+
+      <main class="app-content">
+        <!-- Active Plan Card -->
+        <section class="panel panel--accent-left stack-md" aria-labelledby="sub-title">
+          <div class="row-between">
+            <div>
+              <span class="mono small muted">SUB-001</span>
+              <h2 id="sub-title" class="h2" style="font-size:16px;">Home Weekly Plan</h2>
+            </div>
+            <span class="pill pill--success">Active</span>
+          </div>
+
+          <div class="day-pills" aria-label="Delivery days: Monday and Thursday">
+            <span class="day-pill day-pill--on">Mon</span>
+            <span class="day-pill">Tue</span>
+            <span class="day-pill">Wed</span>
+            <span class="day-pill day-pill--on">Thu</span>
+            <span class="day-pill">Fri</span>
+            <span class="day-pill">Sat</span>
+            <span class="day-pill">Sun</span>
+          </div>
+
+          <div class="panel--muted stack-sm">
+            <div class="row-between"><span>Quantity per drop</span><strong class="tnum">2 × 20L jars</strong></div>
+            <div class="row-between"><span>Slot</span><strong class="tnum">Morning 7:00–10:00 AM</strong></div>
+            <div class="row-between"><span>Formula</span><span class="tnum muted">2 jars × 2 days × ₹40</span></div>
+            <div class="row-between"><strong>Estimated Weekly Total</strong><strong class="tnum" style="font-size:16px;color:var(--color-primary);">₹160 / week</strong></div>
+          </div>
+
+          <p class="small muted" style="margin:0;">
+            <strong>No auto-debit trap:</strong> You pay only for jars actually delivered (Cash or UPI). Refundable jar deposit ₹150/jar applies only when extra unreturned jars are held.
+          </p>
+
+          <div class="grid-3">
+            <button type="button" class="btn btn--secondary btn--sm" onclick="alert('Concept Demo: Skip next drop (Thu, 31 Dec).')">Skip Next</button>
+            <button type="button" class="btn btn--secondary btn--sm" onclick="alert('Concept Demo: Pause plan dates.')">Pause</button>
+            <button type="button" class="btn btn--ghost-danger btn--sm" onclick="alert('Concept Demo: Cancel subscription confirmation.')">Cancel</button>
+          </div>
+        </section>
+
+        <!-- Upcoming Scheduled Deliveries -->
+        <section class="panel stack-sm" aria-labelledby="sched-title">
+          <div class="row-between">
+            <h2 id="sched-title" class="h2">Upcoming Scheduled Drops</h2>
+            <span class="small muted tnum">Next 4</span>
+          </div>
+          <div class="list-rows">
+            <div class="list-row">
+              <div>
+                <strong class="tnum">Thu, 31 Dec · 7–10 AM</strong>
+                <div class="muted tnum">2 × 20L · ₹80 · Adampur</div>
+              </div>
+              <span class="pill pill--info">Scheduled</span>
+            </div>
+            <div class="list-row">
+              <div>
+                <strong class="tnum">Mon, 4 Jan · 7–10 AM</strong>
+                <div class="muted tnum">2 × 20L · ₹80 · Adampur</div>
+              </div>
+              <span class="pill pill--info">Scheduled</span>
+            </div>
+            <div class="list-row">
+              <div>
+                <strong class="tnum">Thu, 7 Jan · 7–10 AM</strong>
+                <div class="muted tnum">2 × 20L · ₹80 · Adampur</div>
+              </div>
+              <span class="pill pill--neutral">Planned</span>
+            </div>
+            <div class="list-row">
+              <div>
+                <strong class="tnum">Mon, 11 Jan · 7–10 AM</strong>
+                <div class="muted tnum">2 × 20L · ₹80 · Adampur</div>
+              </div>
+              <span class="pill pill--neutral">Planned</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Plain Pause/Deposit Policy Box -->
+        <section class="panel--muted stack-sm">
+          <strong style="font-size:13px;">Clear Pause &amp; Refund Rules</strong>
+          <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--color-text-muted);display:flex;flex-direction:column;gap:4px;">
+            <li>Changes made before <strong>6:00 AM</strong> apply to the same morning slot.</li>
+            <li>Going out of Bhagalpur? Pause anytime with zero fee.</li>
+            <li>Empty jar deposit refunds are paid in Cash or UPI on return.</li>
+          </ul>
+        </section>
+      </main>
+
+      <nav class="bottom-nav bottom-nav--5" aria-label="Customer navigation">
+        <a class="nav-item" href="./screen-customer-home.html">Home</a>
+        <a class="nav-item" href="./screen-product-ordering.html">Order</a>
+        <a class="nav-item nav-item--active" href="./screen-weekly-subscription.html" aria-current="page">Subs</a>
+        <a class="nav-item" href="./screen-order-tracking.html">Track</a>
+        <a class="nav-item" href="./index.html">Hub</a>
+      </nav>
+    </div>
+  </div>
+</body>
+</html>

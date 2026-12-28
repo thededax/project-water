@@ -1,189 +1,215 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
-import { Camera, CameraOff, Keyboard, QrCode, X } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Camera, Keyboard, X } from 'lucide-react';
 
-interface QrScannerPanelProps {
-  modeLabel: string;
-  onScanCode: (code: string) => void;
-  quickPickJars?: Array<{ id: string; label: string }>;
-  onClose?: () => void;
+interface QrScannerModalProps {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  onScan: (code: string, source: 'CAMERA' | 'MANUAL_ENTRY') => Promise<void> | void;
+  continuous?: boolean;
+  lastFeedback?: { ok: boolean; message: string } | null;
 }
 
-export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({
-  modeLabel,
-  onScanCode,
-  quickPickJars = [],
+/**
+ * Lazy-loads `html5-qrcode` ONLY when the camera scanner opens, slashes initial bundle size!
+ * Supports continuous scanning with 1.5s duplicate debounce + always-visible manual label_code fallback.
+ */
+export const QrScannerModal: React.FC<QrScannerModalProps> = ({
+  open,
+  title,
   onClose,
+  onScan,
+  continuous = true,
+  lastFeedback,
 }) => {
-  const [cameraActive, setCameraActive] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
+  const containerId = useId().replace(/:/g, '');
   const [manualCode, setManualCode] = useState('');
-  const scannerRef = useRef<Html5Qrcode | null>(null);
-  const readerId = 'ow-qr-reader';
-
-  const stopCamera = async () => {
-    if (scannerRef.current) {
-      try {
-        if (scannerRef.current.isScanning) {
-          await scannerRef.current.stop();
-        }
-        scannerRef.current.clear();
-      } catch {
-        // Ignore cleanup errors
-      }
-      scannerRef.current = null;
-    }
-    setCameraActive(false);
-  };
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lastCodeRef = useRef<{ code: string; at: number }>({ code: '', at: 0 });
+  const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    return () => {
-      void stopCamera();
-    };
-  }, []);
-
-  const startCamera = async () => {
+    if (!open) return;
+    prevFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusSel = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    dialogRef.current?.querySelector<HTMLElement>(focusSel)?.focus();
+    let cancelled = false;
     setCameraError(null);
-    try {
-      const html5Qr = new Html5Qrcode(readerId);
-      scannerRef.current = html5Qr;
-      setCameraActive(true);
-      await html5Qr.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
-          onScanCode(decodedText);
-          void stopCamera();
-        },
-        () => {
-          // Ignore per-frame decode misses
-        }
-      );
-    } catch (err) {
-      setCameraActive(false);
-      setCameraError(
-        err instanceof Error
-          ? `Camera unavailable (${err.message}). Use manual Jar ID entry below.`
-          : 'Camera permission denied or unavailable. Use manual Jar ID entry below.'
-      );
-    }
-  };
 
-  const handleManualSubmit = (e: React.FormEvent) => {
+    const startCamera = async () => {
+      try {
+        const mod = await import('html5-qrcode');
+        if (cancelled) return;
+        const scanner = new mod.Html5Qrcode(containerId);
+        scannerRef.current = scanner;
+        await scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          async (decodedText: string) => {
+            const now = Date.now();
+            if (lastCodeRef.current.code === decodedText && now - lastCodeRef.current.at < 1500) {
+              return;
+            }
+            lastCodeRef.current = { code: decodedText, at: now };
+            await onScan(decodedText, 'CAMERA');
+            if (!continuous && scannerRef.current) {
+              try {
+                await scannerRef.current.stop();
+                scannerRef.current.clear();
+              } catch {
+                // ignore stop race
+              }
+              scannerRef.current = null;
+              setCameraActive(false);
+            }
+          },
+          () => {
+            // ignore frame decode noise
+          }
+        );
+        if (!cancelled) setCameraActive(true);
+      } catch {
+        if (!cancelled) {
+          setCameraError('Camera unavailable or permission denied. In Android Chrome, allow Camera access or type the jar label below (e.g. JAR-000001).');
+          setCameraActive(false);
+        }
+      }
+    };
+
+    void startCamera();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const list = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        );
+        if (list.length === 0) return;
+        if (e.shiftKey && document.activeElement === list[0]) {
+          e.preventDefault();
+          list[list.length - 1].focus();
+        } else if (!e.shiftKey && document.activeElement === list[list.length - 1]) {
+          e.preventDefault();
+          list[0].focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('keydown', onKey);
+      const inst = scannerRef.current;
+      scannerRef.current = null;
+      if (inst) {
+        inst.stop().catch(() => {}).finally(() => {
+          try { inst.clear(); } catch { /* ignore */ }
+        });
+      }
+      setCameraActive(false);
+      prevFocusRef.current?.focus();
+    };
+  }, [open, containerId, continuous, onScan, onClose]);
+
+  if (!open) return null;
+
+  const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!manualCode.trim()) return;
-    onScanCode(manualCode.trim());
-    setManualCode('');
+    const cleaned = manualCode.trim();
+    if (!cleaned || busy) return;
+    setBusy(true);
+    try {
+      await onScan(cleaned, 'MANUAL_ENTRY');
+      setManualCode('');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-            <QrCode className="h-5 w-5" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div ref={dialogRef} className="w-full max-w-md overflow-hidden rounded-lg border border-border-hair bg-surface">
+        <div className="flex items-center justify-between bg-slate-deep px-4 py-3 text-white">
+          <div className="flex items-center gap-2">
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            <h2 className="text-sm font-bold">{title}</h2>
           </div>
-          <div>
-            <div className="text-sm font-bold text-slate-900">{modeLabel}</div>
-            <div className="text-xs text-slate-500">Scan jar QR or enter Jar ID manually</div>
-          </div>
-        </div>
-        {onClose && (
           <button
             type="button"
-            onClick={() => {
-              void stopCamera();
-              onClose();
-            }}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            onClick={onClose}
             aria-label="Close scanner"
+            className="tap-target inline-flex items-center justify-center rounded-md text-white/80 hover:bg-white/10 hover:text-white"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
-        )}
-      </div>
+        </div>
 
-      {/* Camera Viewport */}
-      <div className="mb-3 overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-950/5">
-        <div id={readerId} className={cameraActive ? 'min-h-[240px] w-full' : 'hidden'} />
-        {!cameraActive && (
-          <div className="flex flex-col items-center justify-center px-4 py-6 text-center">
-            <Camera className="mb-2 h-8 w-8 text-slate-400" />
-            <p className="mb-3 text-xs text-slate-600">
-              Camera permission is only requested when you tap Start Camera Scan.
+        <div className="space-y-4 p-4">
+          {lastFeedback && (
+            <div
+              role="status"
+              aria-live="assertive"
+              className={`rounded-md border px-3 py-2 text-xs font-semibold ${
+                lastFeedback.ok
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                  : 'border-rose-300 bg-rose-50 text-rose-900'
+              }`}
+            >
+              {lastFeedback.message}
+            </div>
+          )}
+
+          <div className="overflow-hidden rounded-md border border-border-hair bg-ink">
+            <div id={containerId} className="min-h-[220px] w-full" />
+          </div>
+
+          {!cameraActive && cameraError && (
+            <p className="rounded-md border border-amber-300 bg-amber-soft px-3 py-2 text-xs text-amber-text">
+              {cameraError}
             </p>
-            <button
-              type="button"
-              onClick={startCamera}
-              className="inline-flex items-center gap-2 rounded-xl bg-sky-700 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 active:scale-[0.99]"
-            >
-              <Camera className="h-4 w-4" />
-              Start Camera Scan
-            </button>
-          </div>
-        )}
-        {cameraActive && (
-          <div className="border-t border-slate-200 bg-white p-2 text-center">
-            <button
-              type="button"
-              onClick={() => void stopCamera()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-            >
-              <CameraOff className="h-3.5 w-3.5" />
-              Stop Camera
-            </button>
-          </div>
-        )}
-      </div>
+          )}
 
-      {cameraError && (
-        <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-          {cameraError}
-        </div>
-      )}
-
-      {/* Manual Jar ID / QR Token Fallback */}
-      <form onSubmit={handleManualSubmit} className="space-y-2">
-        <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-          <Keyboard className="h-3.5 w-3.5 text-slate-500" />
-          Manual Jar ID or QR Token Fallback
-        </label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={manualCode}
-            onChange={(e) => setManualCode(e.target.value)}
-            placeholder="e.g. JAR-000011 or OWJ-BGP-..."
-            className="flex-1 rounded-xl border border-slate-300 px-3.5 py-3 font-mono text-sm uppercase focus:border-sky-600 focus:ring-2 focus:ring-sky-100 focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Verify
-          </button>
-        </div>
-      </form>
-
-      {quickPickJars.length > 0 && (
-        <div className="mt-3 border-t border-slate-100 pt-3">
-          <div className="mb-1.5 text-[11px] font-semibold text-slate-500 uppercase">
-            Quick Demo Jar Tap (for testing without webcam)
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {quickPickJars.map((j) => (
+          <form onSubmit={handleManualSubmit} className="space-y-2 border-t border-border-hair pt-3">
+            <label htmlFor="manual-jar-code" className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+              <Keyboard className="h-4 w-4 text-petrol" aria-hidden="true" />
+              Damaged sticker? Enter Jar Label Code manually
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="manual-jar-code"
+                type="text"
+                value={manualCode}
+                onChange={(e) => setManualCode(e.target.value)}
+                placeholder="e.g. JAR-000021"
+                className="tap-target flex-1 rounded-md border border-border-hair bg-surface px-3 text-sm font-mono uppercase text-ink placeholder:text-ink-muted"
+              />
               <button
-                key={j.id}
-                type="button"
-                onClick={() => onScanCode(j.id)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800"
+                type="submit"
+                disabled={busy || !manualCode.trim()}
+                className="tap-target rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-50"
               >
-                {j.label}
+                {busy ? 'Checking…' : 'Verify'}
               </button>
-            ))}
-          </div>
+            </div>
+            <p className="text-[11px] text-ink-muted">
+              Manual entries are audited as <span className="font-mono">MANUAL_ENTRY</span> in scan logs.
+            </p>
+          </form>
         </div>
-      )}
+      </div>
     </div>
   );
 };

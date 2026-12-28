@@ -1,0 +1,9 @@
+# Local Wrangler Pages Functions environment variables (DO NOT COMMIT .dev.vars!)
+# Copy to .dev.vars for local development only.
+
+FIREBASE_PROJECT_ID=replace-with-firebase-project-id
+PILOT_SUPPLIER_ID=SUP-BGP-01
+ALLOWED_ORIGINS=http://localhost:8788,http://127.0.0.1:8788,http://localhost:5173
+# Generate a random 32-byte hex string locally (never reuse in prod):
+# openssl rand -hex 32
+AUDIT_IP_SALT=replace-with-random-local-salt

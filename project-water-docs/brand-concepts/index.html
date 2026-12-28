@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JalKram — Brand Identity &amp; Screen Concept Demos (Concept Demo)</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon-concept-1.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./concepts.css" />
+  <style>
+    .hub-wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 28px; }
+    .hub-hero { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+    .hub-section-title { font-size: 18px; font-weight: 700; margin: 0 0 12px; letter-spacing: -0.015em; }
+    .logo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .logo-box { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .logo-box--rec { border: 2px solid var(--color-primary); }
+    .logo-preview { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 20px 12px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-control); min-height: 110px; }
+    .logo-preview--dark { background: var(--color-secondary); border-color: var(--color-secondary); }
+    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .swatch { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-control); overflow: hidden; }
+    .swatch-chip { height: 52px; border-bottom: 1px solid var(--color-border); display: flex; align-items: flex-end; justify-content: flex-end; padding: 6px 8px; font-size: 11px; font-weight: 600; font-family: var(--font-mono); }
+    .swatch-meta { padding: 8px 10px; font-size: 12px; }
+    .swatch-meta strong { display: block; font-size: 12.5px; }
+    .screen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .screen-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .screen-card:hover { border-color: var(--color-primary); }
+    .dir-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .dir-bar { display: flex; height: 28px; border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--color-border); }
+    .dir-bar span { flex: 1; }
+    .size-strip { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--color-border); }
+    .size-strip figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--color-text-muted); }
+  </style>
+</head>
+<body>
+  <div class="demo-strip">
+    <span><strong>Concept Demo — Sample Data</strong> · Working name <em>JalKram</em> (जलक्रम) is provisional pending Parent approval. Zero changes made to <code>src/</code>.</span>
+    <span class="demo-strip-links">
+      <a href="../11_BRAND_STRATEGY.md">11 Brand Strategy</a>
+      <a href="../12_VISUAL_IDENTITY_AND_DESIGN_SYSTEM.md">12 Design System</a>
+    </span>
+  </div>
+
+  <main class="hub-wrap">
+    <header class="hub-hero">
+      <div class="stack-sm" style="max-width: 640px;">
+        <div class="row-start">
+          <img src="./assets/logo-concept-1-vessel.svg" width="44" height="44" alt="JalKram Concept 1 mark" />
+          <div>
+            <h1 class="h1">JalKram · Brand &amp; UI Concept System</h1>
+            <p class="muted" style="margin:2px 0 0;">20L drinking water jar delivery &amp; weekly subscriptions · Bhagalpur, Bihar</p>
+          </div>
+        </div>
+        <p style="margin:6px 0 0;">Flat, solid, high-contrast operational design system built against AI-slop guardrails: <strong>zero purple/indigo gradients, zero glassmorphism, zero droplet clichés, strict <code>tabular-nums</code>, WCAG 2.2 AA verified, 44–48px touch targets.</strong></p>
+      </div>
+      <div class="stack-sm" style="min-width: 240px;">
+        <a class="btn btn--primary" href="./screen-customer-home.html">Open Customer Home Demo</a>
+        <a class="btn btn--secondary" href="./screen-supplier-dashboard.html">Open Supplier Dashboard Demo</a>
+      </div>
+    </header>
+
+    <!-- 1. Six Screen Demos -->
+    <section aria-labelledby="screens-heading">
+      <h2 id="screens-heading" class="hub-section-title">1. Interactive HTML/CSS Screen Concept Demos (All 6 Screens)</h2>
+      <div class="screen-grid">
+        <article class="screen-card">
+          <div class="stack-sm">
+            <div class="row-between">
+              <span class="pill pill--info">Mobile 360–420px</span>
+              <span class="mono small muted">01 / 06</span>
+            </div>
+            <h3 class="h2">Customer Home</h3>
+            <p class="muted" style="margin:0;">Quick repeat order, upfront ₹40/20L price &amp; ₹150 deposit, "My Water Jars" passbook summary, WhatsApp/call support cue, landmark address.</p>
+          </div>
+          <a class="btn btn--secondary btn--block" href="./screen-customer-home.html">View Customer Home →</a>
+        </article>
+
+        <article class="screen-card">
+          <div class="stack-sm">
+            <div class="row-between">
+              <span class="pill pill--info">Mobile 360–420px</span>
+              <span class="mono small muted">02 / 06</span>
+            </div>
+            <h3 class="h2">Product Ordering</h3>
+            <p class="muted" style="margin:0;">Interactive 44px quantity stepper, morning/afternoon/evening slots, live upfront calculation (no drip pricing), refundable deposit disclosure, Cash/UPI choice.</p>
+          </div>
+          <a class="btn btn--secondary btn--block" href="./screen-product-ordering.html">View Product Ordering →</a>
+        </article>
+
+        <article class="screen-card">
+          <div class="stack-sm">
+            <div class="row-between">
+              <span class="pill pill--info">Mobile 360–420px</span>
+              <span class="mono small muted">03 / 06</span>
+            </div>
+            <h3 class="h2">Weekly Subscription</h3>
+            <p class="muted" style="margin:0;">Active Mon/Thu plan, explicit Pause / Skip Next / Resume / Cancel controls, plain-language cutoff rule, transparent weekly total, upcoming deliveries.</p>
+          </div>
+          <a class="btn btn--secondary btn--block" href="./screen-weekly-subscription.html">View Weekly Subscription →</a>
+        </article>
+
+        <article class="screen-card">
+          <div class="stack-sm">
+            <div class="row-between">
+              <span class="pill pill--info">Mobile 360–420px</span>
+              <span class="mono small muted">04 / 06</span>
+            </div>
+            <h3 class="h2">Order Tracking</h3>
+            <p class="muted" style="margin:0;">Flat vertical timeline, assigned rider tap-to-call (<code>tel:</code>), serialized QR jar IDs delivered &amp; empty returned, honest Cash/UPI payment badge.</p>
+          </div>
+          <a class="btn btn--secondary btn--block" href="./screen-order-tracking.html">View Order Tracking →</a>
+        </article>
+
+        <article class="screen-card">
+          <div class="stack-sm">
+            <div class="row-between">
+              <span class="pill pill--neutral">Desktop 1024–1440px</span>
+              <span class="mono small muted">05 / 06</span>
+            </div>
+            <h3 class="h2">Supplier Dashboard</h3>
+            <p class="muted" style="margin:0;">Operational sidebar, honest today's jar counts (no fake hardcoded bar charts), custody strip (Available / With Customer / With Staff / Empty), slot dispatch table.</p>
+          </div>
+          <a class="btn btn--secondary btn--block" href="./screen-supplier-dashboard.html">View Supplier Dashboard →</a>
+        </article>
+
+        <article class="screen-card">
+          <div class="stack-sm">
+            <div class="row-between">
+              <span class="pill pill--warn">Mobile 48px Targets</span>
+              <span class="mono small muted">06 / 06</span>
+            </div>
+            <h3 class="h2">Delivery Staff Screen</h3>
+            <p class="muted" style="margin:0;">High-sunlight dark petrol header, honest offline queue banner, FULL vs EMPTY QR scan mode toggle, manual Jar ID fallback, delivery note + call button.</p>
+          </div>
+          <a class="btn btn--secondary btn--block" href="./screen-delivery-staff.html">View Delivery Staff →</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. Logo Concepts -->
+    <section aria-labelledby="logos-heading">
+      <h2 id="logos-heading" class="hub-section-title">2. Three Minimal Geometric SVG Logo Concepts (No Water-Drop Clichés)</h2>
+      <div class="logo-grid">
+        <div class="logo-box logo-box--rec">
+          <div class="row-between">
+            <strong class="h2">Concept 1 — Indexed Vessel</strong>
+            <span class="pill pill--success">Recommended</span>
+          </div>
+          <div class="logo-preview">
+            <img src="./assets/logo-concept-1-vessel.svg" width="64" height="64" alt="Concept 1 Indexed Vessel logo" />
+            <img src="./assets/favicon-concept-1.svg" width="32" height="32" alt="Concept 1 Favicon 32px" />
+            <img src="./assets/favicon-concept-1.svg" width="16" height="16" alt="Concept 1 Favicon 16px" />
+          </div>
+          <p class="muted" style="margin:0;">20L jar silhouette + 2 passbook/level bars + verification notch. Works without words for Hindi/low-literacy riders and survives 16px favicon &amp; B&amp;W thermal stickers.</p>
+          <div class="size-strip">
+            <figure><img src="./assets/logo-concept-1-vessel.svg" width="48" height="48" alt="" /><figcaption>48px</figcaption></figure>
+            <figure><img src="./assets/favicon-concept-1.svg" width="24" height="24" alt="" /><figcaption>24px</figcaption></figure>
+            <figure><img src="./assets/favicon-concept-1.svg" width="16" height="16" alt="" /><figcaption>16px</figcaption></figure>
+          </div>
+        </div>
+
+        <div class="logo-box">
+          <div class="row-between">
+            <strong class="h2">Concept 2 — Return Loop</strong>
+            <span class="pill pill--neutral">Runner-up</span>
+          </div>
+          <div class="logo-preview">
+            <img src="./assets/logo-concept-2-loop.svg" width="64" height="64" alt="Concept 2 Return Loop logo" />
+          </div>
+          <p class="muted" style="margin:0;">Interlocking 90° arrows around a central amber level bar symbolizing full delivered ↔ empty returned. Strong industrial symmetry; less obviously "water jar" alone.</p>
+        </div>
+
+        <div class="logo-box">
+          <div class="row-between">
+            <strong class="h2">Concept 3 — Water Seal Grid</strong>
+            <span class="pill pill--neutral">QR Badge</span>
+          </div>
+          <div class="logo-preview">
+            <img src="./assets/logo-concept-3-seal.svg" width="64" height="64" alt="Concept 3 Water Seal Grid logo" />
+          </div>
+          <p class="muted" style="margin:0;">3 QR alignment corners + stepped level bars. Instantly signals QR verification; slightly denser at 16px — great secondary badge on printed jar labels.</p>
+        </div>
+      </div>
+
+      <h3 class="h2" style="margin:18px 0 10px;">Concept 1 Variants: Light, Dark &amp; Monochrome Thermal Jar Sticker</h3>
+      <div class="logo-grid">
+        <div class="logo-box">
+          <span class="small muted">Light Lockup (Customer / Bills / White Auto)</span>
+          <div class="logo-preview">
+            <img src="./assets/logo-concept-1-light.svg" width="240" height="59" alt="JalKram Light Lockup" />
+          </div>
+        </div>
+        <div class="logo-box">
+          <span class="small muted">Dark Lockup (Staff Header / Dark Signage)</span>
+          <div class="logo-preview logo-preview--dark">
+            <img src="./assets/logo-concept-1-dark.svg" width="240" height="59" alt="JalKram Dark Lockup" />
+          </div>
+        </div>
+        <div class="logo-box">
+          <span class="small muted">Monochrome 1-Color (60×45mm Waterproof Sticker)</span>
+          <div class="logo-preview">
+            <img src="./assets/logo-concept-1-mono.svg" width="240" height="59" alt="JalKram Monochrome Sticker Lockup" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Colour Directions & Verified Tokens -->
+    <section aria-labelledby="colour-heading">
+      <h2 id="colour-heading" class="hub-section-title">3. Colour Directions &amp; Verified WCAG 2.2 AA Tokens</h2>
+      <div class="dir-grid" style="margin-bottom: 16px;">
+        <div class="panel" style="border: 2px solid var(--color-primary);">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong>A. Trust &amp; Freshness</strong>
+            <span class="pill pill--success">Recommended</span>
+          </div>
+          <div class="dir-bar" style="margin-bottom:8px;">
+            <span style="background:#0C4A5B" title="#0C4A5B"></span>
+            <span style="background:#1E3540" title="#1E3540"></span>
+            <span style="background:#B45309" title="#B45309"></span>
+            <span style="background:#F4F6F7" title="#F4F6F7"></span>
+            <span style="background:#111C22" title="#111C22"></span>
+          </div>
+          <p class="small muted" style="margin:0;">Mineral Petrol &amp; Porcelain. Best sunlight contrast &amp; clean semantic separation from green/amber/red statuses.</p>
+        </div>
+        <div class="panel">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong>B. Local &amp; Approachable</strong>
+            <span class="pill pill--neutral">Alternative</span>
+          </div>
+          <div class="dir-bar" style="margin-bottom:8px;">
+            <span style="background:#1D4E68" title="#1D4E68"></span>
+            <span style="background:#2C3E47" title="#2C3E47"></span>
+            <span style="background:#B83B0A" title="#B83B0A"></span>
+            <span style="background:#F8F5F0" title="#F8F5F0"></span>
+            <span style="background:#1C1917" title="#1C1917"></span>
+          </div>
+          <p class="small muted" style="margin:0;">Terracotta Earth &amp; River Blue. Warm tier-2 appeal, but terracotta competes slightly with warning/error badges.</p>
+        </div>
+        <div class="panel">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong>C. Modern Essential</strong>
+            <span class="pill pill--neutral">Alternative</span>
+          </div>
+          <div class="dir-bar" style="margin-bottom:8px;">
+            <span style="background:#123B7A" title="#123B7A"></span>
+            <span style="background:#14181F" title="#14181F"></span>
+            <span style="background:#0F766E" title="#0F766E"></span>
+            <span style="background:#F6F7F8" title="#F6F7F8"></span>
+            <span style="background:#0F1419" title="#0F1419"></span>
+          </div>
+          <p class="small muted" style="margin:0;">Graphite &amp; Utility Cobalt. Ultra-sharp B2B clarity, slightly colder/fintech-like for home water delivery.</p>
+        </div>
+      </div>
+
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch-chip" style="background:#0C4A5B;color:#fff;">9.78:1 AAA</div><div class="swatch-meta"><strong>Primary</strong><span class="mono muted">#0C4A5B</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#1E3540;color:#fff;">12.82:1 AAA</div><div class="swatch-meta"><strong>Secondary</strong><span class="mono muted">#1E3540</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#B45309;color:#fff;">5.02:1 AA</div><div class="swatch-meta"><strong>Accent Solid</strong><span class="mono muted">#B45309</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#F4F6F7;color:#111C22;">15.97:1 AAA</div><div class="swatch-meta"><strong>Canvas Bg</strong><span class="mono muted">#F4F6F7</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#FFFFFF;color:#111C22;">17.31:1 AAA</div><div class="swatch-meta"><strong>Surface</strong><span class="mono muted">#FFFFFF</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#166534;color:#fff;">7.13:1 AAA</div><div class="swatch-meta"><strong>Success</strong><span class="mono muted">#166534</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#991B1B;color:#fff;">8.31:1 AAA</div><div class="swatch-meta"><strong>Error</strong><span class="mono muted">#991B1B</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#647984;color:#fff;">4.56:1 AA</div><div class="swatch-meta"><strong>Input Border</strong><span class="mono muted">#647984</span></div></div>
+      </div>
+    </section>
+
+    <!-- 4. Typography Specimen -->
+    <section class="panel" aria-labelledby="type-heading">
+      <h2 id="type-heading" class="hub-section-title" style="margin-bottom:14px;">4. Typography: Plus Jakarta Sans + Hind (Devanagari) + JetBrains Mono</h2>
+      <div class="grid-2" style="gap: 20px;">
+        <div class="stack-sm">
+          <span class="small muted">Latin + Devanagari Pairing</span>
+          <p class="h1" style="margin:0;">Morning slot: 7:00–10:00 AM · ₹40 / 20L jar</p>
+          <p style="font-size:18px;font-weight:600;margin:4px 0 0;">सुबह का स्लॉट: 7:00–10:00 AM · ₹40 प्रति 20L जार</p>
+          <p class="muted" style="margin:4px 0 0;">Refillable polycarbonate jar delivered sealed to your landmark address in Bhagalpur. Refundable deposit ₹150/jar.</p>
+        </div>
+        <div class="stack-sm">
+          <span class="small muted">Tabular Numerals (<code>tabular-nums</code>) &amp; Monospace IDs</span>
+          <div class="panel--muted stack-sm">
+            <div class="row-between"><span>1 × 20L Jar</span><strong class="tnum">₹40.00</strong></div>
+            <div class="row-between"><span>4 × 20L Jars</span><strong class="tnum">₹160.00</strong></div>
+            <div class="row-between"><span>Refundable Deposit (2)</span><strong class="tnum">₹300.00</strong></div>
+            <div class="row-between"><span>QR Serial ID</span><span class="mono" style="font-weight:600;">JAR-BGP-000124</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

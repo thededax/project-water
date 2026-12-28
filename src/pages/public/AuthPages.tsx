@@ -1,0 +1,411 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { AlertCircle, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { BrandMark } from '../../components/BrandMark';
+import { BRAND } from '../../config/brand';
+import {
+  isFirebaseConfigured,
+  sendPasswordReset,
+  signInWithEmail,
+  signInWithGoogle,
+  signUpWithEmail,
+} from '../../lib/firebase';
+import { api, type CatalogResponse } from '../../services/api';
+import { homePathForRole, useAuth } from '../../hooks/useAuth';
+
+function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+  return (
+    <main id="main-content" className="flex min-h-screen flex-col items-center justify-center bg-porcelain px-4 py-8">
+      <div className="w-full max-w-md rounded-lg border border-border-hair bg-surface p-6">
+        <Link to="/" className="mb-5 inline-block">
+          <BrandMark withWordmark size={30} subtitle={BRAND.city} />
+        </Link>
+        <h1 className="text-xl font-extrabold text-ink">{title}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>
+        {!isFirebaseConfigured && (
+          <div role="alert" className="mt-4 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-soft p-3 text-xs text-amber-text">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Firebase Authentication is not configured for this environment. Add <span className="font-mono">VITE_FIREBASE_*</span> variables per <span className="font-mono">FIREBASE_SETUP.md</span>.
+            </span>
+          </div>
+        )}
+        <div className="mt-5">{children}</div>
+      </div>
+    </main>
+  );
+}
+
+export const LoginPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { profile, needsOnboarding, refreshProfile } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (profile) navigate(homePathForRole(profile.user.role), { replace: true });
+    else if (needsOnboarding) navigate('/onboarding', { replace: true });
+  }, [profile, needsOnboarding, navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await signInWithEmail(email, password);
+      const me = await refreshProfile();
+      navigate(me ? homePathForRole(me.user.role) : '/onboarding', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      await signInWithGoogle();
+      const me = await refreshProfile();
+      navigate(me ? homePathForRole(me.user.role) : '/onboarding', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Log in" subtitle="Sign in with your Email or Google account.">
+      {error && (
+        <div role="alert" aria-live="assertive" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+          {error}
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={busy || !isFirebaseConfigured}
+        onClick={handleGoogle}
+        className="tap-target-lg flex w-full items-center justify-center rounded-md border border-border-hair bg-surface px-4 text-sm font-semibold text-ink hover:bg-porcelain disabled:opacity-50"
+      >
+        Continue with Google
+      </button>
+      <div className="my-4 flex items-center gap-3 text-xs text-ink-muted">
+        <span className="h-px flex-1 bg-border-hair" />
+        <span>or email</span>
+        <span className="h-px flex-1 bg-border-hair" />
+      </div>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label htmlFor="login-email" className="block text-xs font-semibold text-ink">Email</label>
+          <input
+            id="login-email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink"
+          />
+        </div>
+        <div>
+          <label htmlFor="login-password" className="block text-xs font-semibold text-ink">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={busy || !isFirebaseConfigured}
+          className="tap-target-lg w-full rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-50"
+        >
+          {busy ? 'Signing in…' : 'Log in'}
+        </button>
+      </form>
+      <div className="mt-4 flex items-center justify-between text-xs">
+        <Link to="/forgot-password" className="font-semibold text-petrol hover:underline">Forgot password?</Link>
+        <Link to="/signup" className="font-semibold text-petrol hover:underline">Create account</Link>
+      </div>
+    </AuthShell>
+  );
+};
+
+export const SignupPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const handleGoogle = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      await signInWithGoogle();
+      const me = await refreshProfile();
+      navigate(me ? homePathForRole(me.user.role) : '/onboarding', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (password.length < 8) {
+      setError('Use a password with at least 8 characters.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await signUpWithEmail(email, password);
+      navigate('/onboarding', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create account.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Create account" subtitle="Step 1 of 2: set up your login credentials.">
+      {error && (
+        <div role="alert" aria-live="assertive" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+          {error}
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={busy || !isFirebaseConfigured}
+        onClick={handleGoogle}
+        className="tap-target-lg flex w-full items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-porcelain"
+      >
+        Continue with Google
+      </button>
+      <div className="my-4 flex items-center gap-3 text-xs text-ink-muted">
+        <span className="h-px flex-1 bg-border-hair" />
+        <span>or email</span>
+        <span className="h-px flex-1 bg-border-hair" />
+      </div>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label htmlFor="signup-email" className="block text-xs font-semibold text-ink">Email</label>
+          <input
+            id="signup-email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink"
+          />
+        </div>
+        <div>
+          <label htmlFor="signup-password" className="block text-xs font-semibold text-ink">Password (min 8 characters)</label>
+          <input
+            id="signup-password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={busy || !isFirebaseConfigured}
+          className="tap-target-lg w-full rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-50"
+        >
+          {busy ? 'Creating…' : 'Continue to Delivery Details'}
+        </button>
+      </form>
+      <p className="mt-4 text-center text-xs text-ink-muted">
+        Already have an account? <Link to="/login" className="font-semibold text-petrol hover:underline">Log in</Link>
+      </p>
+    </AuthShell>
+  );
+};
+
+export const ForgotPasswordPage: React.FC = () => {
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await sendPasswordReset(email);
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send reset email.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Reset password" subtitle="We will send a password reset link to your email.">
+      {sent ? (
+        <div className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Reset link sent if an account exists for {email}. Check your inbox.</span>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-3">
+          {error && (
+            <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{error}</div>
+          )}
+          <div>
+            <label htmlFor="reset-email" className="block text-xs font-semibold text-ink">Email</label>
+            <input
+              id="reset-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={busy || !isFirebaseConfigured}
+            className="tap-target-lg w-full rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-50"
+          >
+            {busy ? 'Sending…' : 'Send Reset Link'}
+          </button>
+        </form>
+      )}
+      <p className="mt-4 text-center text-xs">
+        <Link to="/login" className="font-semibold text-petrol hover:underline">Back to Log in</Link>
+      </p>
+    </AuthShell>
+  );
+};
+
+export const OnboardingPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { firebaseUser, profile, refreshProfile } = useAuth();
+  const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
+  const [name, setName] = useState(firebaseUser?.displayName ?? '');
+  const [mobile, setMobile] = useState('');
+  const [serviceAreaId, setServiceAreaId] = useState('');
+  const [address, setAddress] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (profile) {
+      navigate(homePathForRole(profile.user.role), { replace: true });
+      return;
+    }
+    api
+      .getCatalog(BRAND.pilotSupplierId)
+      .then(setCatalog)
+      .catch(() => setError('Could not load serviceable localities. Refresh the page to try again.'));
+  }, [profile, navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api.register({
+        name: name.trim(),
+        mobile: mobile.trim(),
+        serviceAreaId,
+        address: address.trim(),
+        ...(landmark.trim() ? { landmark: landmark.trim() } : {}),
+      });
+      await refreshProfile();
+      navigate(homePathForRole(res.user.role), { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to complete registration.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Delivery details" subtitle="Step 2 of 2: tell us where to deliver your 20L water jars.">
+      {!firebaseUser && (
+        <p className="mb-3 rounded-md border border-amber-300 bg-amber-soft px-3 py-2 text-xs text-amber-text">
+          Please <Link to="/login" className="font-bold underline">log in</Link> first to save your profile.
+        </p>
+      )}
+      {error && (
+        <div role="alert" aria-live="assertive" className="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+          {error}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label htmlFor="ob-name" className="block text-xs font-semibold text-ink">Full Name</label>
+          <input id="ob-name" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink" />
+        </div>
+        <div>
+          <label htmlFor="ob-mobile" className="block text-xs font-semibold text-ink">Mobile Number (for delivery calls / WhatsApp)</label>
+          <input id="ob-mobile" required pattern="[6-9][0-9]{9}" placeholder="9876543210" value={mobile} onChange={(e) => setMobile(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm font-mono tabular-nums text-ink" />
+        </div>
+        <div>
+          <label htmlFor="ob-area" className="block text-xs font-semibold text-ink">Locality</label>
+          <select id="ob-area" required value={serviceAreaId} onChange={(e) => setServiceAreaId(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink">
+            <option value="">Select locality…</option>
+            {(catalog?.serviceAreas ?? []).map((a) => (
+              <option key={a.id} value={a.id}>{a.locality} ({a.pincode})</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="ob-address" className="block text-xs font-semibold text-ink">House / Flat / Street Address</label>
+          <input id="ob-address" required minLength={5} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House 14, Lane 2" className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink" />
+        </div>
+        <div>
+          <label htmlFor="ob-landmark" className="block text-xs font-semibold text-ink">Nearby Landmark (optional)</label>
+          <input id="ob-landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near Tilkamanjhi Chowk" className="tap-target mt-1 w-full rounded-md border border-border-hair bg-surface px-3 text-sm text-ink" />
+        </div>
+        <button
+          type="submit"
+          disabled={busy || !firebaseUser}
+          className="tap-target-lg w-full rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-50"
+        >
+          {busy ? 'Saving…' : 'Complete Setup'}
+        </button>
+      </form>
+    </AuthShell>
+  );
+};
+
+export const UnauthorizedPage: React.FC = () => (
+  <AuthShell title="Access denied" subtitle="Your account does not have permission to open this portal.">
+    <div className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>Return to your assigned portal or sign out to switch accounts.</span>
+    </div>
+    <div className="mt-4 flex gap-2">
+      <Link to="/" className="tap-target flex flex-1 items-center justify-center rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark">
+        Home
+      </Link>
+      <Link to="/login" className="tap-target flex flex-1 items-center justify-center rounded-md border border-border-hair bg-surface px-4 text-sm font-semibold text-ink hover:bg-porcelain">
+        Log in
+      </Link>
+    </div>
+  </AuthShell>
+);

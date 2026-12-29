@@ -77,6 +77,7 @@ export const QrCodeDisplay: React.FC<QrCodeDisplayProps> = ({
             type="button"
             onClick={handleDownload}
             disabled={!dataUrl}
+            aria-label={`Download PNG for ${jarId}`}
             className="tap-target flex flex-1 items-center justify-center gap-1.5 rounded-md border border-border-hair bg-porcelain px-3 py-2 text-xs font-semibold text-ink hover:bg-border-hair/40 disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -85,6 +86,7 @@ export const QrCodeDisplay: React.FC<QrCodeDisplayProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
+            aria-label={`Print QR for ${jarId}`}
             className="tap-target flex flex-1 items-center justify-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-petrol-dark"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />

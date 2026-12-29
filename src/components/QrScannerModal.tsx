@@ -55,7 +55,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         const mod = await import('html5-qrcode');
         if (cancelled) return;
         const scanner = new mod.Html5Qrcode(containerId);
-        scannerRef.current = scanner;
         await scanner.start(
           { facingMode: 'environment' },
           { fps: 10, qrbox: { width: 230, height: 230 } },
@@ -81,10 +80,24 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             // ignore frame decode noise
           }
         );
-        if (!cancelled) setCameraActive(true);
+        if (cancelled) {
+          try {
+            await scanner.stop();
+            scanner.clear();
+          } catch {
+            try {
+              scanner.clear();
+            } catch {
+              // ignore cleanup race
+            }
+          }
+          return;
+        }
+        scannerRef.current = scanner;
+        setCameraActive(true);
       } catch {
         if (!cancelled) {
-          setCameraError('Camera unavailable or permission denied. In Android Chrome, allow Camera access or type the jar label below (e.g. JAR-000001).');
+          setCameraError('Camera unavailable or permission denied. Allow Camera access in your browser or type the jar label below (e.g. JAR-000001).');
           setCameraActive(false);
         }
       }
@@ -118,9 +131,24 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       const inst = scannerRef.current;
       scannerRef.current = null;
       if (inst) {
-        inst.stop().catch(() => {}).finally(() => {
-          try { inst.clear(); } catch { /* ignore */ }
-        });
+        try {
+          const stopRes = inst.stop();
+          Promise.resolve(stopRes)
+            .catch(() => {})
+            .finally(() => {
+              try {
+                inst.clear();
+              } catch {
+                /* ignore */
+              }
+            });
+        } catch {
+          try {
+            inst.clear();
+          } catch {
+            /* ignore */
+          }
+        }
       }
       setCameraActive(false);
       prevFocusRef.current?.focus();

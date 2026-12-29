@@ -20,11 +20,13 @@ export default function DeliveryPortal() {
   const { profile, logout } = useAuth();
   const userId = profile?.user.id ?? '';
   const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
+  const [queueFilter, setQueueFilter] = useState<'active' | 'completed'>('active');
   const [custody, setCustody] = useState<Array<Record<string, unknown>>>([]);
   const [queue, setQueue] = useState<OfflineScanItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Active scan modal
   const [scanOrder, setScanOrder] = useState<Record<string, unknown> | null>(null);
@@ -43,6 +45,48 @@ export default function DeliveryPortal() {
   const [issueReason, setIssueReason] = useState('');
   const [markFailed, setMarkFailed] = useState(false);
 
+  const showError = useCallback((msg: string) => {
+    setNotice(null);
+    setError(msg);
+  }, []);
+
+  const showNotice = useCallback((msg: string) => {
+    setError(null);
+    setNotice(msg);
+  }, []);
+
+  const openReportModal = (order: Record<string, unknown>) => {
+    setModalError(null);
+    setRepMethod('Cash');
+    setRepRupees('');
+    setRepUtr('');
+    setRepNote('');
+    setReportOrder(order);
+  };
+
+  const closeReportModal = () => {
+    setReportOrder(null);
+    setModalError(null);
+    setRepMethod('Cash');
+    setRepRupees('');
+    setRepUtr('');
+    setRepNote('');
+  };
+
+  const openIssueModal = (order: Record<string, unknown>) => {
+    setModalError(null);
+    setIssueReason('');
+    setMarkFailed(false);
+    setIssueOrder(order);
+  };
+
+  const closeIssueModal = () => {
+    setIssueOrder(null);
+    setModalError(null);
+    setIssueReason('');
+    setMarkFailed(false);
+  };
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -56,11 +100,11 @@ export default function DeliveryPortal() {
       setCustody(cu.jarsInCustody);
       setQueue(q);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load deliveries.');
+      showError(err instanceof Error ? err.message : 'Unable to load deliveries.');
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, showError]);
 
   useEffect(() => {
     void loadAll();
@@ -70,10 +114,10 @@ export default function DeliveryPortal() {
     if (!userId) return;
     try {
       const res = await flushOfflineQueue(userId);
-      setNotice(`Synced ${res.synced}, Conflicts ${res.conflicts}, Failed ${res.failed}.`);
+      showNotice(`Synced ${res.synced}, Conflicts ${res.conflicts}, Failed ${res.failed}.`);
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sync failed — stay online and retry.');
+      showError(err instanceof Error ? err.message : 'Sync failed — stay online and retry.');
     }
   };
 
@@ -113,7 +157,7 @@ export default function DeliveryPortal() {
   const handleReportCollection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportOrder) return;
-    setError(null);
+    setModalError(null);
     try {
       const amountPaise = Math.round(Number(repRupees) * 100);
       await api.staffReportCollection(String(reportOrder.id), {
@@ -122,28 +166,24 @@ export default function DeliveryPortal() {
         ...(repMethod === 'UPI' && repUtr.trim() ? { upiUtrRef: repUtr.trim() } : {}),
         ...(repNote.trim() ? { note: repNote.trim() } : {}),
       });
-      setReportOrder(null);
-      setRepRupees('');
-      setRepUtr('');
-      setRepNote('');
-      setNotice('Collection reported — marked Pending Admin Verification (balance unchanged until plant verifies).');
+      closeReportModal();
+      showNotice('Collection reported — marked Pending Admin Verification (balance unchanged until plant verifies).');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not report collection.');
+      setModalError(err instanceof Error ? err.message : 'Could not report collection.');
     }
   };
 
   const handleReportIssue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!issueOrder) return;
+    setModalError(null);
     try {
       await api.staffReportIssue(String(issueOrder.id), { reason: issueReason.trim(), markFailed });
-      setIssueOrder(null);
-      setIssueReason('');
-      setMarkFailed(false);
-      setNotice('Issue reported to plant admin.');
+      closeIssueModal();
+      showNotice('Issue reported to plant admin.');
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not report issue.');
+      setModalError(err instanceof Error ? err.message : 'Could not report issue.');
     }
   };
 
@@ -188,99 +228,148 @@ export default function DeliveryPortal() {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-lg border border-border-hair bg-surface p-3.5">
-            <div className="text-xs font-semibold text-ink-muted">Assigned Stops</div>
-            <div className="mt-1 text-2xl font-extrabold text-petrol tabular-nums">{orders.length}</div>
-          </div>
-          <div className="rounded-lg border border-border-hair bg-surface p-3.5">
-            <div className="text-xs font-semibold text-ink-muted">Jars In Custody</div>
-            <div className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{custody.length}</div>
-          </div>
-          <div className="rounded-lg border border-border-hair bg-surface p-3.5">
-            <div className="text-xs font-semibold text-ink-muted">Pending Sync</div>
-            <div className="mt-1 text-2xl font-extrabold text-amber-text tabular-nums">{pendingCount}</div>
-          </div>
-        </div>
+        {(() => {
+          const activeOrders = orders.filter((o) => o.status !== 'Delivered' && o.status !== 'Cancelled');
+          const completedOrders = orders.filter((o) => o.status === 'Delivered' || o.status === 'Cancelled');
+          const visibleOrders = queueFilter === 'active' ? activeOrders : completedOrders;
+          return (
+            <>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-lg border border-border-hair bg-surface p-3.5">
+                  <div className="text-xs font-semibold text-ink-muted">Assigned Stops</div>
+                  <div className="mt-1 text-2xl font-extrabold text-petrol tabular-nums">{activeOrders.length}</div>
+                </div>
+                <div className="rounded-lg border border-border-hair bg-surface p-3.5">
+                  <div className="text-xs font-semibold text-ink-muted">Jars In Custody</div>
+                  <div className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{custody.length}</div>
+                </div>
+                <div className="rounded-lg border border-border-hair bg-surface p-3.5">
+                  <div className="text-xs font-semibold text-ink-muted">Pending Sync</div>
+                  <div className="mt-1 text-2xl font-extrabold text-amber-text tabular-nums">{pendingCount}</div>
+                </div>
+              </div>
 
-        {pendingCount > 0 && (
-          <section className="rounded-lg border border-amber-300 bg-amber-soft p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-sm font-bold text-amber-text">Offline Scan Queue ({pendingCount})</div>
-              <button
-                type="button"
-                onClick={() => void handleSyncQueue()}
-                className="tap-target inline-flex items-center gap-1.5 rounded-md bg-amber-solid px-3 text-xs font-semibold text-white"
-              >
-                <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                Sync Now
-              </button>
-            </div>
-            <ul className="mt-2 divide-y divide-amber-300/60 text-xs">
-              {queue.map((q) => (
-                <li key={q.idempotencyKey} className="flex items-center justify-between gap-2 py-1.5">
-                  <span className="font-mono">
-                    {q.mode} • {q.code.slice(0, 14)} ({q.status}) {q.lastError ? `— ${q.lastError}` : ''}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await removeQueuedScan(q.idempotencyKey);
-                        setQueue(await listQueuedScansForUser(userId));
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : 'Could not dismiss queued scan.');
-                      }
-                    }}
-                    className="tap-target rounded border border-accent-text px-3 py-1 text-xs font-semibold text-accent-text hover:bg-amber-100"
-                  >
-                    Dismiss
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section className="space-y-3">
-          <h1 className="flex items-center gap-2 text-lg font-extrabold text-ink">
-            <Truck className="h-5 w-5 text-petrol" aria-hidden="true" />
-            Delivery Queue
-          </h1>
-          {loading ? (
-            <div className="rounded-lg border border-border-hair bg-surface p-6 text-center text-sm text-ink-muted">Loading…</div>
-          ) : orders.length === 0 ? (
-            <div className="rounded-lg border border-border-hair bg-surface p-6 text-sm text-ink-muted">
-              No deliveries assigned yet.
-            </div>
-          ) : (
-            orders.map((o) => {
-              const addr = [String(o.customerAddress ?? ''), String(o.customerLocality ?? '')].filter(Boolean).join(', ');
-              const deliveredCnt = Number(o.deliveredJarCount ?? 0);
-              const reqQty = Number(o.quantity ?? 0);
-              return (
-                <article key={String(o.id)} className="rounded-lg border border-border-hair bg-surface p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="font-mono text-sm font-bold text-ink tabular-nums">
-                        {String(o.orderCode)} — {String(o.customerName)}
-                      </div>
-                      <div className="mt-0.5 text-xs text-ink-muted">{addr}</div>
-                      {Boolean(o.instructions) && (
-                        <div className="mt-1 rounded bg-porcelain px-2 py-1 text-xs font-medium text-ink">
-                          Note: {String(o.instructions)}
-                        </div>
-                      )}
-                      <div className="mt-1.5 text-xs font-semibold text-ink tabular-nums">
-                        Full scanned: {deliveredCnt} / {reqQty} • Empty collected: {Number(o.collectedJarCount ?? 0)}
-                      </div>
-                    </div>
-                    <StatusBadge status={String(o.status)} />
+              {pendingCount > 0 && (
+                <section className="rounded-lg border border-amber-300 bg-amber-soft p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm font-bold text-amber-text">Offline Scan Queue ({pendingCount})</div>
+                    <button
+                      type="button"
+                      onClick={() => void handleSyncQueue()}
+                      className="tap-target inline-flex items-center gap-1.5 rounded-md bg-amber-solid px-3 text-xs font-semibold text-white"
+                    >
+                      <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                      Sync Now
+                    </button>
                   </div>
+                  <ul className="mt-2 divide-y divide-amber-300/60 text-xs">
+                    {queue.map((q) => (
+                      <li key={q.idempotencyKey} className="flex items-center justify-between gap-2 py-1.5">
+                        <span className="font-mono">
+                          {q.mode} • {q.code.slice(0, 14)} ({q.status}) {q.lastError ? `— ${q.lastError}` : ''}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Dismiss offline scan ${q.code}`}
+                          onClick={async () => {
+                            try {
+                              await removeQueuedScan(q.idempotencyKey);
+                              setQueue(await listQueuedScansForUser(userId));
+                            } catch (err) {
+                              showError(err instanceof Error ? err.message : 'Could not dismiss queued scan.');
+                            }
+                          }}
+                          className="tap-target rounded border border-accent-text px-3 py-1 text-xs font-semibold text-accent-text hover:bg-amber-100"
+                        >
+                          Dismiss
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h1 className="flex items-center gap-2 text-lg font-extrabold text-ink">
+                    <Truck className="h-5 w-5 text-petrol" aria-hidden="true" />
+                    Delivery Queue
+                  </h1>
+                  <div className="inline-flex rounded-md border border-border-hair bg-surface p-0.5 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setQueueFilter('active')}
+                      className={`rounded px-3 py-1.5 ${queueFilter === 'active' ? 'bg-petrol text-white' : 'text-ink-muted hover:text-ink'}`}
+                    >
+                      Active ({activeOrders.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQueueFilter('completed')}
+                      className={`rounded px-3 py-1.5 ${queueFilter === 'completed' ? 'bg-petrol text-white' : 'text-ink-muted hover:text-ink'}`}
+                    >
+                      Completed ({completedOrders.length})
+                    </button>
+                  </div>
+                </div>
+                {loading ? (
+                  <div className="rounded-lg border border-border-hair bg-surface p-6 text-center text-sm text-ink-muted">Loading…</div>
+                ) : visibleOrders.length === 0 ? (
+                  <div className="rounded-lg border border-border-hair bg-surface p-6 text-sm text-ink-muted">
+                    {queueFilter === 'active' ? 'No active stops assigned right now.' : 'No completed deliveries yet.'}
+                  </div>
+                ) : (
+                  visibleOrders.map((o) => {
+                    const addr = [String(o.customerAddress ?? ''), String(o.customerLocality ?? '')].filter(Boolean).join(', ');
+                    const landmark = o.customerLandmark ? String(o.customerLandmark) : '';
+                    const assignedLabels = Array.isArray(o.assignedJarLabels) ? (o.assignedJarLabels as string[]) : [];
+                    const pendingCol = Number(o.pendingCollectionCount ?? 0);
+                    const deliveredCnt = Number(o.deliveredJarCount ?? 0);
+                    const reqQty = Number(o.quantity ?? 0);
+                    return (
+                      <article key={String(o.id)} className="rounded-lg border border-border-hair bg-surface p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div className="font-mono text-sm font-bold text-ink tabular-nums">
+                              {String(o.orderCode)} — {String(o.customerName)}
+                            </div>
+                            <div className="mt-0.5 text-xs text-ink-muted">{addr}</div>
+                            {landmark && (
+                              <div className="mt-0.5 text-xs font-medium text-ink">Landmark: {landmark}</div>
+                            )}
+                            {assignedLabels.length > 0 && (
+                              <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
+                                <span className="font-semibold text-ink-muted">Assigned Jars:</span>
+                                {assignedLabels.map((lbl) => (
+                                  <span key={lbl} className="rounded border border-border-hair bg-porcelain px-1.5 py-0.5 font-mono font-semibold text-ink">
+                                    {lbl}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {Boolean(o.instructions) && (
+                              <div className="mt-1 rounded bg-porcelain px-2 py-1 text-xs font-medium text-ink">
+                                Note: {String(o.instructions)}
+                              </div>
+                            )}
+                            <div className="mt-1.5 text-xs font-semibold text-ink tabular-nums">
+                              Full scanned: {deliveredCnt} / {reqQty} • Empty collected: {Number(o.collectedJarCount ?? 0)}
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            <StatusBadge status={String(o.status)} />
+                            {pendingCol > 0 && (
+                              <span className="rounded border border-amber-300 bg-amber-soft px-2 py-0.5 text-[11px] font-semibold text-amber-text">
+                                Pending Verification ({pendingCol})
+                              </span>
+                            )}
+                          </div>
+                        </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">
                     <a
                       href={buildTelLink(String(o.customerMobile ?? ''))}
+                      aria-label={`Call ${String(o.customerName)} for ${String(o.orderCode)}`}
                       className="tap-target inline-flex items-center gap-1 rounded-md border border-border-hair px-3 text-xs font-semibold text-ink hover:bg-porcelain"
                     >
                       <Phone className="h-3.5 w-3.5" aria-hidden="true" /> Call
@@ -289,6 +378,7 @@ export default function DeliveryPortal() {
                       href={buildMapsSearchLink(addr)}
                       target="_blank"
                       rel="noreferrer"
+                      aria-label={`Map for ${String(o.orderCode)}`}
                       className="tap-target inline-flex items-center gap-1 rounded-md border border-border-hair px-3 text-xs font-semibold text-ink hover:bg-porcelain"
                     >
                       <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Map
@@ -296,13 +386,14 @@ export default function DeliveryPortal() {
                     {(o.status === 'Preparing' || o.status === 'Accepted') && (
                       <button
                         type="button"
+                        aria-label={`Start delivery for ${String(o.orderCode)}`}
                         onClick={async () => {
                           try {
                             await api.staffStartOrder(String(o.id));
-                            setNotice(`Started delivery for ${String(o.orderCode)}.`);
+                            showNotice(`Started delivery for ${String(o.orderCode)}.`);
                             await loadAll();
                           } catch (err) {
-                            setError(err instanceof Error ? err.message : 'Could not start delivery.');
+                            showError(err instanceof Error ? err.message : 'Could not start delivery.');
                           }
                         }}
                         className="tap-target-lg min-w-[48px] rounded-md bg-petrol px-3.5 text-xs font-semibold text-white hover:bg-petrol-dark"
@@ -314,6 +405,7 @@ export default function DeliveryPortal() {
                       <>
                         <button
                           type="button"
+                          aria-label={`Scan full jar for ${String(o.orderCode)}`}
                           onClick={() => {
                             setScanOrder(o);
                             setScanMode('DELIVER');
@@ -325,6 +417,7 @@ export default function DeliveryPortal() {
                         </button>
                         <button
                           type="button"
+                          aria-label={`Collect empty jar for ${String(o.orderCode)}`}
                           onClick={() => {
                             setScanOrder(o);
                             setScanMode('COLLECT');
@@ -336,13 +429,14 @@ export default function DeliveryPortal() {
                         </button>
                         <button
                           type="button"
+                          aria-label={`Complete delivery for ${String(o.orderCode)}`}
                           onClick={async () => {
                             try {
                               await api.staffCompleteOrder(String(o.id));
-                              setNotice(`Order ${String(o.orderCode)} completed.`);
+                              showNotice(`Order ${String(o.orderCode)} completed.`);
                               await loadAll();
                             } catch (err) {
-                              setError(err instanceof Error ? err.message : 'Cannot complete yet.');
+                              showError(err instanceof Error ? err.message : 'Cannot complete yet.');
                             }
                           }}
                           className="tap-target-lg rounded-md bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800"
@@ -354,7 +448,8 @@ export default function DeliveryPortal() {
                     {(o.status === 'Out for Delivery' || o.status === 'Delivered') && (
                       <button
                         type="button"
-                        onClick={() => setReportOrder(o)}
+                        aria-label={`Report collection for ${String(o.orderCode)}`}
+                        onClick={() => openReportModal(o)}
                         className="tap-target inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-soft px-3 text-xs font-semibold text-amber-text"
                       >
                         <Banknote className="h-3.5 w-3.5" aria-hidden="true" /> Report Collection
@@ -363,7 +458,8 @@ export default function DeliveryPortal() {
                     {o.status !== 'Delivered' && o.status !== 'Cancelled' && (
                       <button
                         type="button"
-                        onClick={() => setIssueOrder(o)}
+                        aria-label={`Report issue for ${String(o.orderCode)}`}
+                        onClick={() => openIssueModal(o)}
                         className="tap-target inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800"
                       >
                         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> Issue
@@ -375,6 +471,9 @@ export default function DeliveryPortal() {
             })
           )}
         </section>
+            </>
+          );
+        })()}
       </main>
 
       <QrScannerModal
@@ -386,8 +485,13 @@ export default function DeliveryPortal() {
         lastFeedback={scanFeedback}
       />
 
-      <Modal open={Boolean(reportOrder)} title="Report Collection (Pending Admin Verification)" onClose={() => setReportOrder(null)}>
+      <Modal open={Boolean(reportOrder)} title="Report Collection (Pending Admin Verification)" onClose={closeReportModal}>
         <form onSubmit={handleReportCollection} className="space-y-3">
+          {modalError && (
+            <div role="alert" aria-live="assertive" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">
+              {modalError}
+            </div>
+          )}
           <p className="rounded-md border border-amber-300 bg-amber-soft px-3 py-2 text-xs text-amber-text">
             This records an <strong>unconfirmed collection report</strong> for {String(reportOrder?.orderCode ?? '')} ({Number(reportOrder?.quantity ?? 0)} jar(s)). Enter the exact amount received — confirm payable ₹ with the customer or supplier plant. The customer&apos;s balance will not change until the supplier admin verifies it.
           </p>
@@ -400,7 +504,7 @@ export default function DeliveryPortal() {
           </div>
           <div>
             <label htmlFor="rc-amt" className="block text-xs font-semibold text-ink">Amount Collected (₹)</label>
-            <input id="rc-amt" type="number" min={1} required value={repRupees} onChange={(e) => setRepRupees(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm tabular-nums" />
+            <input id="rc-amt" type="number" min={1} step="0.01" required value={repRupees} onChange={(e) => setRepRupees(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm tabular-nums" />
           </div>
           {repMethod === 'UPI' && (
             <div>
@@ -418,8 +522,13 @@ export default function DeliveryPortal() {
         </form>
       </Modal>
 
-      <Modal open={Boolean(issueOrder)} title={`Report Issue — ${String(issueOrder?.orderCode ?? '')}`} onClose={() => setIssueOrder(null)}>
+      <Modal open={Boolean(issueOrder)} title={`Report Issue — ${String(issueOrder?.orderCode ?? '')}`} onClose={closeIssueModal}>
         <form onSubmit={handleReportIssue} className="space-y-3">
+          {modalError && (
+            <div role="alert" aria-live="assertive" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">
+              {modalError}
+            </div>
+          )}
           <div>
             <label htmlFor="iss-reason" className="block text-xs font-semibold text-ink">Issue Reason</label>
             <textarea id="iss-reason" required minLength={5} rows={3} value={issueReason} onChange={(e) => setIssueReason(e.target.value)} className="mt-1 w-full rounded-md border border-border-hair p-3 text-sm" />

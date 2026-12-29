@@ -24,13 +24,21 @@ export const onRequestPost: PagesFunction<Env> = async (context) =>
 
     const payment = assertFound(
       await db
-        .prepare(`SELECT id, payment_code, customer_id FROM payments WHERE id = ? AND supplier_id = ?`)
+        .prepare(
+          `SELECT p.id, p.payment_code, p.customer_id, o.status AS order_status
+             FROM payments p
+             LEFT JOIN orders o ON o.id = p.order_id
+            WHERE p.id = ? AND p.supplier_id = ?`
+        )
         .bind(id, actor.supplierId)
-        .first<{ id: string; payment_code: string; customer_id: string }>(),
+        .first<{ id: string; payment_code: string; customer_id: string; order_status: string | null }>(),
       'Payment not found'
     );
     if (payment.customer_id !== customerId) {
       assertFound(null, 'Payment not found');
+    }
+    if (payment.order_status === 'Cancelled') {
+      throw new ApiError(422, 'ORDER_CANCELLED', 'Cannot submit payment for a cancelled order.');
     }
 
     await enforcePendingUpiCap(db, actor.supplierId, customerId);

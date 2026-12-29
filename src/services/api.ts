@@ -385,6 +385,10 @@ export const api = {
     request<{ serviceArea: Record<string, unknown> }>('/admin/service-areas', { method: 'POST', body }),
   adminPatchArea: (id: string, body: { status?: 'Active' | 'Inactive'; locality?: string; pincode?: string }) =>
     request<{ serviceArea: Record<string, unknown> }>(`/admin/service-areas/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+  adminCreateSlot: (body: { code: string; label: string; timeRange: string; sortOrder?: number }) =>
+    request<{ slot: Record<string, unknown> }>('/admin/delivery-slots', { method: 'POST', body }),
+  adminPatchSlot: (id: string, body: { label?: string; timeRange?: string; sortOrder?: number; status?: 'Active' | 'Inactive' }) =>
+    request<{ slot: Record<string, unknown> }>(`/admin/delivery-slots/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
   adminListCustomers: (qs = '') =>
     request<{ items: Array<Record<string, unknown>>; nextCursor: string | null }>(`/admin/customers${qs}`),
   adminCreateCustomer: (body: { name: string; mobile: string; email?: string; address: string; serviceAreaId: string; landmark?: string }) =>

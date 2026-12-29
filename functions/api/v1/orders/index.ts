@@ -69,14 +69,25 @@ export const onRequestGet: PagesFunction<Env> = async (context) =>
                 o.instructions, o.status, o.payment_status, o.assigned_staff_id,
                 o.expected_empty_jars, o.delivery_started_at, o.delivered_at,
                 o.failure_reason, o.created_at, o.updated_at,
-                c.name AS customer_name, c.mobile AS customer_mobile, c.address AS customer_address, c.locality AS customer_locality,
+                c.name AS customer_name, c.mobile AS customer_mobile, c.address AS customer_address,
+                c.locality AS customer_locality, c.landmark AS customer_landmark,
                 ds.name AS staff_name, ds.mobile AS staff_mobile,
+                sl.label AS slot_label, sl.time_range AS slot_time_range,
                 (SELECT COUNT(*) FROM jar_assignments ja WHERE ja.order_id = o.id AND ja.status = 'Active') AS assigned_jar_count,
+                (SELECT GROUP_CONCAT(j.label_code, ', ')
+                   FROM jar_assignments ja
+                   JOIN jars j ON j.id = ja.jar_id
+                  WHERE ja.order_id = o.id AND ja.status = 'Active') AS assigned_jar_labels,
                 (SELECT COUNT(*) FROM order_jars oj WHERE oj.order_id = o.id AND oj.direction = 'DELIVERED') AS delivered_jar_count,
-                (SELECT COUNT(*) FROM order_jars oj WHERE oj.order_id = o.id AND oj.direction = 'COLLECTED') AS collected_jar_count
+                (SELECT COUNT(*) FROM order_jars oj WHERE oj.order_id = o.id AND oj.direction = 'COLLECTED') AS collected_jar_count,
+                (SELECT COUNT(*)
+                   FROM payment_entries pe
+                   JOIN payments p ON p.id = pe.payment_id
+                  WHERE p.order_id = o.id AND pe.verification_status = 'Pending Verification') AS pending_collection_count
            FROM orders o
            JOIN customers c ON c.id = o.customer_id
            LEFT JOIN delivery_staff ds ON ds.id = o.assigned_staff_id
+           LEFT JOIN delivery_slots sl ON sl.id = o.slot_id
           WHERE ${where.join(' AND ')}
           ORDER BY o.created_at DESC, o.id DESC
           LIMIT ?`
@@ -96,11 +107,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) =>
         customerMobile: r.customer_mobile,
         customerAddress: r.customer_address,
         customerLocality: r.customer_locality,
+        customerLandmark: r.customer_landmark ?? null,
         orderType: r.order_type,
         subscriptionId: r.subscription_id,
         quantity: Number(r.quantity),
         deliveryDate: r.delivery_date,
         slotId: r.slot_id,
+        slotLabel: r.slot_label ?? null,
+        slotTimeRange: r.slot_time_range ?? null,
         instructions: r.instructions,
         status: r.status,
         assignedStaffId: r.assigned_staff_id,
@@ -108,8 +122,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) =>
         staffMobile: r.staff_mobile,
         expectedEmptyJars: Number(r.expected_empty_jars ?? 0),
         assignedJarCount: Number(r.assigned_jar_count ?? 0),
+        assignedJarLabels: r.assigned_jar_labels ? String(r.assigned_jar_labels).split(', ').filter(Boolean) : [],
         deliveredJarCount: Number(r.delivered_jar_count ?? 0),
         collectedJarCount: Number(r.collected_jar_count ?? 0),
+        pendingCollectionCount: Number(r.pending_collection_count ?? 0),
         deliveryStartedAt: r.delivery_started_at,
         deliveredAt: r.delivered_at,
         failureReason: r.failure_reason,

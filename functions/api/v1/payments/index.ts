@@ -46,7 +46,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) =>
       db
         .prepare(
           `SELECT p.id, p.payment_code, p.customer_id, c.name AS customer_name, c.mobile AS customer_mobile,
-                  p.order_id, o.order_code, p.subscription_id, p.billing_period,
+                  p.order_id, o.order_code, o.status AS order_status, p.subscription_id, p.billing_period,
                   p.amount_due_paise, p.amount_paid_paise, p.outstanding_paise, p.credit_paise,
                   p.status, p.last_payment_at, p.created_at,
                   (SELECT COUNT(*) FROM payment_entries pe WHERE pe.payment_id = p.id AND pe.verification_status = 'Pending Verification') AS pending_entries_count
@@ -67,7 +67,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) =>
              COALESCE(SUM(p.outstanding_paise), 0) AS outstanding_paise,
              COALESCE(SUM(p.credit_paise), 0) AS credit_paise
            FROM payments p
-          WHERE ${baseWhere}`
+           LEFT JOIN orders o ON o.id = p.order_id
+          WHERE ${baseWhere} AND (o.id IS NULL OR o.status != 'Cancelled')`
         )
         .bind(...baseParams)
         .first<{ due_paise: number; paid_paise: number; outstanding_paise: number; credit_paise: number }>(),
@@ -88,6 +89,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) =>
           customerMobile: r.customer_mobile,
           orderId: r.order_id,
           orderCode: r.order_code,
+          orderStatus: r.order_status ?? null,
           subscriptionId: r.subscription_id,
           billingPeriod: r.billing_period,
           amountDuePaise: Number(r.amount_due_paise),

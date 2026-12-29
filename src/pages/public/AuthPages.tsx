@@ -5,13 +5,14 @@ import { BrandMark } from '../../components/BrandMark';
 import { BRAND } from '../../config/brand';
 import {
   isFirebaseConfigured,
+  resendVerificationEmail,
   sendPasswordReset,
   signInWithEmail,
   signInWithGoogle,
   signOutUser,
   signUpWithEmail,
 } from '../../lib/firebase';
-import { api, type CatalogResponse, type MeResponse } from '../../services/api';
+import { api, ApiError, type CatalogResponse, type MeResponse } from '../../services/api';
 import { homePathForRole, useAuth } from '../../hooks/useAuth';
 
 export type LoginPortalTab = 'customer' | 'supplier' | 'delivery';
@@ -19,6 +20,33 @@ export type LoginPortalTab = 'customer' | 'supplier' | 'delivery';
 function resolveTabFromQuery(param: string | null): LoginPortalTab | null {
   if (param === 'supplier' || param === 'delivery' || param === 'customer') return param;
   return null;
+}
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  'auth/invalid-credential': 'Incorrect email or password. Please check your credentials and try again.',
+  'auth/wrong-password': 'Incorrect email or password. Please check your credentials and try again.',
+  'auth/user-not-found': 'No account found with this email address.',
+  'auth/invalid-email': 'Please enter a valid email address.',
+  'auth/email-already-in-use': 'An account already exists with this email. Try logging in instead.',
+  'auth/weak-password': 'Password is too weak. Use at least 8 characters.',
+  'auth/too-many-requests': 'Too many attempts. Please wait a few minutes before trying again.',
+  'auth/popup-closed-by-user': 'Google sign-in was cancelled before completing.',
+  'auth/network-request-failed': 'Network error. Check your internet connection and try again.',
+};
+
+function formatAuthError(err: unknown, fallback: string): string {
+  const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';
+  if (code && AUTH_ERROR_MESSAGES[code]) {
+    return AUTH_ERROR_MESSAGES[code];
+  }
+  if (err instanceof Error) {
+    const match = /\((auth\/[a-z0-9-]+)\)/i.exec(err.message);
+    if (match && AUTH_ERROR_MESSAGES[match[1]]) {
+      return AUTH_ERROR_MESSAGES[match[1]];
+    }
+    return err.message;
+  }
+  return fallback;
 }
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -56,6 +84,8 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
   const [roleMismatch, setRoleMismatch] = useState<{
     message: string;
     targetPath: string;
@@ -166,6 +196,8 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
   };
 
   const resolveAfterFirebaseSignIn = async () => {
+    setNeedsVerification(false);
+    setVerifyNotice(null);
     let me = await refreshProfile();
     // 1-tap automatic activation when a pre-authorized delivery rider signs in on Delivery tab / personal link
     if (!me && tab === 'delivery') {
@@ -173,6 +205,11 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
         await api.claimStaff(staffId);
         me = await refreshProfile();
       } catch (claimErr) {
+        if (claimErr instanceof ApiError && claimErr.code === 'EMAIL_NOT_VERIFIED') {
+          setNeedsVerification(true);
+          setError('Your email address is not verified yet. Verify your inbox link (or tap Continue with Google) to activate your rider account.');
+          return;
+        }
         setError(
           claimErr instanceof Error
             ? claimErr.message
@@ -193,7 +230,7 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
       await signInWithEmail(email, password);
       await resolveAfterFirebaseSignIn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in.');
+      setError(formatAuthError(err, 'Unable to sign in.'));
     } finally {
       setBusy(false);
     }
@@ -207,7 +244,7 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
       await signInWithGoogle();
       await resolveAfterFirebaseSignIn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setError(formatAuthError(err, 'Google sign-in failed.'));
     } finally {
       setBusy(false);
     }
@@ -330,8 +367,25 @@ export const LoginPage: React.FC<{ defaultRole?: LoginPortalTab }> = ({ defaultR
       )}
 
       {error && (
-        <div role="alert" aria-live="assertive" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
-          {error}
+        <div role="alert" aria-live="assertive" className="mb-4 space-y-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+          <div>{error}</div>
+          {needsVerification && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await resendVerificationEmail();
+                  setVerifyNotice('Verification email sent — check your inbox, verify, and sign in again.');
+                } catch (resendErr) {
+                  setVerifyNotice(resendErr instanceof Error ? resendErr.message : 'Could not resend verification email.');
+                }
+              }}
+              className="rounded border border-rose-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-rose-900 hover:bg-rose-100"
+            >
+              Resend Verification Email
+            </button>
+          )}
+          {verifyNotice && <div className="text-emerald-900">{verifyNotice}</div>}
         </div>
       )}
       <button
@@ -422,7 +476,7 @@ export const SignupPage: React.FC = () => {
       const me = await refreshProfile();
       navigate(me ? homePathForRole(me.user.role) : '/onboarding', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setError(formatAuthError(err, 'Google sign-in failed.'));
     } finally {
       setBusy(false);
     }
@@ -440,7 +494,7 @@ export const SignupPage: React.FC = () => {
       await signUpWithEmail(email, password);
       navigate('/onboarding', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create account.');
+      setError(formatAuthError(err, 'Unable to create account.'));
     } finally {
       setBusy(false);
     }
@@ -521,7 +575,7 @@ export const ForgotPasswordPage: React.FC = () => {
       await sendPasswordReset(email);
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send reset email.');
+      setError(formatAuthError(err, 'Unable to send reset email.'));
     } finally {
       setBusy(false);
     }

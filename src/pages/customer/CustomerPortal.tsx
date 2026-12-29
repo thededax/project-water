@@ -6,7 +6,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { Modal } from '../../components/Modal';
 import { BRAND, buildTelLink, buildUpiDeepLink, buildWhatsAppLink, formatPaiseINR } from '../../config/brand';
 import { useAuth } from '../../hooks/useAuth';
-import { api } from '../../services/api';
+import { api, type JarSummary } from '../../services/api';
 import { todayDateIST } from '../../utils/format';
 
 type Tab = 'home' | 'orders' | 'subs' | 'jars' | 'payments' | 'profile';
@@ -18,11 +18,13 @@ export default function CustomerPortal() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [supplierInfo, setSupplierInfo] = useState<Awaited<ReturnType<typeof api.getSupplier>> | null>(null);
   const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
   const [subs, setSubs] = useState<Array<Record<string, unknown>>>([]);
   const [scheduled, setScheduled] = useState<Array<Record<string, unknown>>>([]);
   const [jars, setJars] = useState<Array<Record<string, unknown>>>([]);
+  const [jarSummaryState, setJarSummaryState] = useState<JarSummary | null>(null);
   const [payments, setPayments] = useState<Array<Record<string, unknown>>>([]);
   const [payTotals, setPayTotals] = useState({ duePaise: 0, paidPaise: 0, outstandingPaise: 0, creditPaise: 0 });
   const [depositLedger, setDepositLedger] = useState<{ depositBalancePaise: number; entries: Array<Record<string, unknown>> }>({ depositBalancePaise: 0, entries: [] });
@@ -37,11 +39,16 @@ export default function CustomerPortal() {
   const [instructions, setInstructions] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Sub form
+  // Sub form (create or edit)
   const [subOpen, setSubOpen] = useState(false);
+  const [editingSubId, setEditingSubId] = useState<string | null>(null);
   const [subCans, setSubCans] = useState(2);
   const [subDays, setSubDays] = useState<string[]>(['Mon', 'Wed', 'Fri']);
   const [subSlot, setSubSlot] = useState('SLOT_MORNING');
+
+  // Order detail modal
+  const [detailOrder, setDetailOrder] = useState<Awaited<ReturnType<typeof api.getOrder>> | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   // UPI Modal
   const [upiPayment, setUpiPayment] = useState<Record<string, unknown> | null>(null);
@@ -52,7 +59,29 @@ export default function CustomerPortal() {
   const [pName, setPName] = useState(profile?.customer?.name ?? '');
   const [pPhone, setPPhone] = useState(profile?.customer?.mobile ?? '');
   const [pAddr, setPAddr] = useState(profile?.customer?.address ?? '');
+  const [pAreaId, setPAreaId] = useState(profile?.customer?.serviceAreaId ?? '');
   const [pLandmark, setPLandmark] = useState(profile?.customer?.landmark ?? '');
+
+  useEffect(() => {
+    if (profile?.customer) {
+      setPName(profile.customer.name ?? '');
+      setPPhone(profile.customer.mobile ?? '');
+      setPAddr(profile.customer.address ?? '');
+      setPAreaId(profile.customer.serviceAreaId ?? '');
+      setPLandmark(profile.customer.landmark ?? '');
+    }
+  }, [profile?.customer]);
+
+  const showError = useCallback((msg: string) => {
+    setNotice(null);
+    setError(msg);
+  }, []);
+
+  const flash = useCallback((msg: string) => {
+    setError(null);
+    setNotice(msg);
+    setTimeout(() => setNotice(null), 4500);
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -73,21 +102,23 @@ export default function CustomerPortal() {
       setSubs(sb.items);
       setScheduled(sch.items);
       setJars(jr.items);
+      if (jr.jarSummary) setJarSummaryState(jr.jarSummary);
       setPayments(py.items);
       setPayTotals(py.totals);
       setDepositLedger({ depositBalancePaise: dep.depositBalancePaise, entries: dep.entries });
       setNotifications(nt.items);
       setUnreadCount(nt.unreadCount);
-      if (sup.deliverySlots[0] && !sup.deliverySlots.some((s) => s.id === slotId)) {
-        setSlotId(sup.deliverySlots[0].id);
-        setSubSlot(sup.deliverySlots[0].id);
+      if (sup.deliverySlots[0]) {
+        const slots = sup.deliverySlots;
+        setSlotId((prev) => (prev && slots.some((s) => s.id === prev) ? prev : slots[0].id));
+        setSubSlot((prev) => (prev && slots.some((s) => s.id === prev) ? prev : slots[0].id));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load account data.');
+      showError(err instanceof Error ? err.message : 'Unable to load account data.');
     } finally {
       setLoading(false);
     }
-  }, [slotId]);
+  }, [showError]);
 
   useEffect(() => {
     void loadAll();
@@ -99,15 +130,10 @@ export default function CustomerPortal() {
   const upiVpa = supplierInfo?.settings.upiVpa ?? '';
   const upiPayee = supplierInfo?.settings.upiPayeeName ?? supplierInfo?.supplier.name ?? BRAND.displayName;
 
-  const flash = (msg: string) => {
-    setNotice(msg);
-    setTimeout(() => setNotice(null), 4500);
-  };
-
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    setError(null);
+    setModalError(null);
     try {
       await api.createOrder({
         quantity: qty,
@@ -117,37 +143,61 @@ export default function CustomerPortal() {
       });
       setOrderOpen(false);
       setInstructions('');
+      setModalError(null);
       flash('Order placed successfully.');
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not place order.');
+      setModalError(err instanceof Error ? err.message : 'Could not place order.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleCreateSub = async (e: React.FormEvent) => {
+  const handleSaveSub = async (e: React.FormEvent) => {
     e.preventDefault();
     if (subDays.length === 0) {
-      setError('Select at least one delivery day.');
+      setModalError('Select at least one delivery day.');
       return;
     }
     setSubmitting(true);
-    setError(null);
+    setModalError(null);
     try {
-      await api.createSubscription({
-        cansPerDelivery: subCans,
-        deliveryDays: subDays,
-        slotId: subSlot,
-        startDate: todayDateIST(),
-      });
+      if (editingSubId) {
+        await api.patchSubscription(editingSubId, {
+          cansPerDelivery: subCans,
+          deliveryDays: subDays,
+          slotId: subSlot,
+        });
+        flash('Subscription updated.');
+      } else {
+        await api.createSubscription({
+          cansPerDelivery: subCans,
+          deliveryDays: subDays,
+          slotId: subSlot,
+          startDate: todayDateIST(),
+        });
+        flash('Weekly subscription created.');
+      }
       setSubOpen(false);
-      flash('Weekly subscription created.');
+      setEditingSubId(null);
+      setModalError(null);
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create subscription.');
+      setModalError(err instanceof Error ? err.message : 'Could not save subscription.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const openOrderDetail = async (orderId: string) => {
+    setDetailLoading(true);
+    try {
+      const data = await api.getOrder(orderId);
+      setDetailOrder(data);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Unable to load order details.');
+    } finally {
+      setDetailLoading(false);
     }
   };
 
@@ -155,16 +205,17 @@ export default function CustomerPortal() {
     e.preventDefault();
     if (!upiPayment) return;
     setSubmitting(true);
-    setError(null);
+    setModalError(null);
     try {
       const amountPaise = Math.round(Number(upiAmt) * 100);
       await api.submitUpi(String(upiPayment.id), { amountPaise, upiUtrRef: upiUtr.trim() });
       setUpiPayment(null);
       setUpiUtr('');
+      setModalError(null);
       flash('UPI reference submitted — awaiting supplier verification.');
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not submit UTR.');
+      setModalError(err instanceof Error ? err.message : 'Could not submit UTR.');
     } finally {
       setSubmitting(false);
     }
@@ -179,12 +230,13 @@ export default function CustomerPortal() {
         name: pName.trim(),
         phone: pPhone.trim(),
         address: pAddr.trim(),
+        ...(pAreaId ? { serviceAreaId: pAreaId } : {}),
         landmark: pLandmark.trim(),
       });
       await refreshProfile();
       flash('Profile updated.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update profile.');
+      showError(err instanceof Error ? err.message : 'Could not update profile.');
     } finally {
       setSubmitting(false);
     }
@@ -199,7 +251,7 @@ export default function CustomerPortal() {
     { id: 'profile', label: 'Profile', icon: User },
   ];
 
-  const jarSummary = profile?.customer?.jarSummary ?? { totalWithCustomer: jars.length, activeFull: 0, emptyAwaiting: 0 };
+  const jarSummary = jarSummaryState ?? profile?.customer?.jarSummary ?? { totalWithCustomer: jars.length, activeFull: 0, emptyAwaiting: 0 };
 
   return (
     <div className="min-h-screen bg-porcelain pb-20 text-ink md:pb-8">
@@ -243,6 +295,7 @@ export default function CustomerPortal() {
               <button
                 key={item.id}
                 type="button"
+                aria-label={item.id === 'home' ? 'Customer Home' : undefined}
                 onClick={() => setTab(item.id)}
                 className={`tap-target inline-flex items-center gap-1.5 border-b-2 px-3.5 text-sm font-semibold ${
                   active ? 'border-petrol text-petrol' : 'border-transparent text-ink-muted hover:text-ink'
@@ -287,7 +340,10 @@ export default function CustomerPortal() {
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => setOrderOpen(true)}
+                      onClick={() => {
+                        setModalError(null);
+                        setOrderOpen(true);
+                      }}
                       className="tap-target-lg inline-flex items-center gap-1.5 rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
@@ -376,7 +432,10 @@ export default function CustomerPortal() {
                   <h1 className="text-lg font-extrabold text-ink">Orders</h1>
                   <button
                     type="button"
-                    onClick={() => setOrderOpen(true)}
+                    onClick={() => {
+                      setModalError(null);
+                      setOrderOpen(true);
+                    }}
                     className="tap-target inline-flex items-center gap-1.5 rounded-md bg-petrol px-3.5 text-sm font-semibold text-white hover:bg-petrol-dark"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" /> New Order
@@ -394,7 +453,7 @@ export default function CustomerPortal() {
                           <div>
                             <div className="font-mono text-sm font-bold text-ink tabular-nums">{String(o.orderCode)}</div>
                             <div className="mt-0.5 text-xs text-ink-muted tabular-nums">
-                              {String(o.deliveryDate)} • {String(o.quantity)} jar(s) • {formatPaiseINR(Number(o.totalAmountPaise ?? 0))}
+                              {String(o.deliveryDate)}{o.slotLabel ? ` • ${String(o.slotLabel)}` : ''} • {String(o.quantity)} jar(s) • {formatPaiseINR(Number(o.totalAmountPaise ?? 0))}
                             </div>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
@@ -402,23 +461,35 @@ export default function CustomerPortal() {
                             <StatusBadge status={String(o.paymentStatus)} />
                           </div>
                         </div>
-                        {o.status === 'Pending' && (
+                        <div className="mt-3 flex flex-wrap gap-2">
                           <button
                             type="button"
-                            onClick={async () => {
-                              try {
-                                await api.transitionOrder(String(o.id), 'Cancelled', 'Cancelled by customer');
-                                flash(`Order ${String(o.orderCode)} cancelled.`);
-                                await loadAll();
-                              } catch (err) {
-                                setError(err instanceof Error ? err.message : 'Unable to cancel order.');
-                              }
-                            }}
-                            className="tap-target mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+                            disabled={detailLoading}
+                            aria-label={`View details for order ${String(o.orderCode)}`}
+                            onClick={() => void openOrderDetail(String(o.id))}
+                            className="tap-target rounded-md border border-border-input bg-porcelain px-3 text-xs font-semibold text-ink hover:bg-surface disabled:opacity-50"
                           >
-                            Cancel Pending Order
+                            Details
                           </button>
-                        )}
+                          {o.status === 'Pending' && (
+                            <button
+                              type="button"
+                              aria-label={`Cancel pending order ${String(o.orderCode)}`}
+                              onClick={async () => {
+                                try {
+                                  await api.transitionOrder(String(o.id), 'Cancelled', 'Cancelled by customer');
+                                  flash(`Order ${String(o.orderCode)} cancelled.`);
+                                  await loadAll();
+                                } catch (err) {
+                                  showError(err instanceof Error ? err.message : 'Unable to cancel order.');
+                                }
+                              }}
+                              className="tap-target rounded-md border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+                            >
+                              Cancel Pending Order
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -432,7 +503,13 @@ export default function CustomerPortal() {
                   <h1 className="text-lg font-extrabold text-ink">Weekly Subscriptions</h1>
                   <button
                     type="button"
-                    onClick={() => setSubOpen(true)}
+                    onClick={() => {
+                      setModalError(null);
+                      setEditingSubId(null);
+                      setSubCans(2);
+                      setSubDays(['Mon', 'Wed', 'Fri']);
+                      setSubOpen(true);
+                    }}
                     className="tap-target inline-flex items-center gap-1.5 rounded-md bg-petrol px-3.5 text-sm font-semibold text-white hover:bg-petrol-dark"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" /> New Schedule
@@ -460,6 +537,22 @@ export default function CustomerPortal() {
                         <div className="mt-3 flex flex-wrap gap-2">
                           <button
                             type="button"
+                            aria-label={`Edit subscription ${String(s.id)}`}
+                            onClick={() => {
+                              setModalError(null);
+                              setEditingSubId(String(s.id));
+                              setSubCans(Number(s.cansPerDelivery ?? 2));
+                              setSubDays(Array.isArray(s.deliveryDays) ? (s.deliveryDays as string[]) : ['Mon', 'Wed', 'Fri']);
+                              setSubSlot(String(s.slotId ?? supplierInfo?.deliverySlots[0]?.id ?? 'SLOT_MORNING'));
+                              setSubOpen(true);
+                            }}
+                            className="tap-target rounded-md border border-border-input bg-porcelain px-3 text-xs font-semibold text-ink hover:bg-surface"
+                          >
+                            Edit Schedule
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`${s.status === 'Active' ? 'Pause' : 'Resume'} subscription ${String(s.id)}`}
                             onClick={async () => {
                               try {
                                 const next = s.status === 'Active' ? 'Paused' : 'Active';
@@ -467,7 +560,7 @@ export default function CustomerPortal() {
                                 flash(`Subscription ${next.toLowerCase()}.`);
                                 await loadAll();
                               } catch (err) {
-                                setError(err instanceof Error ? err.message : 'Could not update subscription.');
+                                showError(err instanceof Error ? err.message : 'Could not update subscription.');
                               }
                             }}
                             className="tap-target rounded-md border border-border-input bg-porcelain px-3 text-xs font-semibold text-ink"
@@ -476,13 +569,14 @@ export default function CustomerPortal() {
                           </button>
                           <button
                             type="button"
+                            aria-label={`Cancel subscription ${String(s.id)}`}
                             onClick={async () => {
                               try {
                                 await api.setSubscriptionStatus(String(s.id), 'Cancelled');
                                 flash('Subscription cancelled.');
                                 await loadAll();
                               } catch (err) {
-                                setError(err instanceof Error ? err.message : 'Could not cancel subscription.');
+                                showError(err instanceof Error ? err.message : 'Could not cancel subscription.');
                               }
                             }}
                             className="tap-target rounded-md border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800"
@@ -511,13 +605,14 @@ export default function CustomerPortal() {
                             {sd.status === 'Scheduled' && (
                               <button
                                 type="button"
+                                aria-label={`Skip scheduled delivery ${String(sd.scheduled_date)}`}
                                 onClick={async () => {
                                   try {
                                     await api.skipScheduled(String(sd.id));
                                     flash('Delivery skipped.');
                                     await loadAll();
                                   } catch (err) {
-                                    setError(err instanceof Error ? err.message : 'Could not skip delivery.');
+                                    showError(err instanceof Error ? err.message : 'Could not skip delivery.');
                                   }
                                 }}
                                 className="tap-target rounded border border-border-input px-2.5 py-1 text-xs font-semibold text-ink hover:bg-porcelain"
@@ -556,13 +651,14 @@ export default function CustomerPortal() {
                         {j.status === 'WITH_CUSTOMER' && (
                           <button
                             type="button"
+                            aria-label={`Request empty pickup for ${String(j.label_code)}`}
                             onClick={async () => {
                               try {
                                 await api.requestPickup(String(j.id));
                                 flash(`Pickup requested for ${String(j.label_code)}.`);
                                 await loadAll();
                               } catch (err) {
-                                setError(err instanceof Error ? err.message : 'Could not request empty pickup.');
+                                showError(err instanceof Error ? err.message : 'Could not request empty pickup.');
                               }
                             }}
                             className="tap-target mt-3 rounded-md bg-petrol px-3 text-xs font-semibold text-white hover:bg-petrol-dark"
@@ -602,23 +698,37 @@ export default function CustomerPortal() {
                 <div className="space-y-3">
                   {payments.map((p) => {
                     const out = Number(p.outstandingPaise ?? 0);
+                    const isOrderCancelled =
+                      p.orderStatus === 'Cancelled' ||
+                      (Boolean(p.orderId) && orders.some((o) => String(o.id) === String(p.orderId) && o.status === 'Cancelled'));
                     return (
                       <div key={String(p.id)} className="rounded-lg border border-border-hair bg-surface p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <div className="font-mono text-sm font-bold tabular-nums">{String(p.paymentCode)}</div>
+                            <div className="font-mono text-sm font-bold tabular-nums">
+                              {String(p.paymentCode)}
+                              {p.orderCode ? ` • ${String(p.orderCode)}` : ''}
+                            </div>
                             <div className="text-xs text-ink-muted tabular-nums">
                               Due: {formatPaiseINR(Number(p.amountDuePaise))} • Paid: {formatPaiseINR(Number(p.amountPaidPaise))}
                               {Number(p.creditPaise) > 0 && ` • Credit: ${formatPaiseINR(Number(p.creditPaise))}`}
                             </div>
                           </div>
-                          <StatusBadge status={String(p.status)} />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isOrderCancelled && (
+                              <span className="inline-flex items-center rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800">
+                                Order Cancelled
+                              </span>
+                            )}
+                            <StatusBadge status={String(p.status)} />
+                          </div>
                         </div>
-                        {out > 0 && (
+                        {out > 0 && !isOrderCancelled && (
                           <div className="mt-3 flex flex-wrap gap-2">
                             {upiVpa && (
                               <a
                                 href={buildUpiDeepLink(upiVpa, upiPayee, out, String(p.paymentCode))}
+                                aria-label={`Pay via UPI app for ${String(p.paymentCode)}`}
                                 className="tap-target inline-flex items-center rounded-md border border-petrol/30 bg-petrol-light px-3 text-xs font-semibold text-petrol"
                               >
                                 Pay via UPI App
@@ -626,9 +736,11 @@ export default function CustomerPortal() {
                             )}
                             <button
                               type="button"
+                              aria-label={`Submit UPI UTR for ${String(p.paymentCode)}`}
                               onClick={() => {
+                                setModalError(null);
                                 setUpiPayment(p);
-                                setUpiAmt(String((out / 100).toFixed(0)));
+                                setUpiAmt((out / 100).toFixed(2).replace(/\.00$/, ''));
                               }}
                               className="tap-target rounded-md bg-petrol px-3 text-xs font-semibold text-white hover:bg-petrol-dark"
                             >
@@ -643,14 +755,18 @@ export default function CustomerPortal() {
 
                 <div className="rounded-lg border border-border-hair bg-surface p-4">
                   <h2 className="mb-2 text-sm font-bold text-ink">Deposit Ledger (Append-Only)</h2>
-                  <ul className="divide-y divide-border-hair text-xs">
-                    {depositLedger.entries.map((d) => (
-                      <li key={String(d.id)} className="flex items-center justify-between py-2">
-                        <span>{String(d.entry_type).replace(/_/g, ' ')} • {String(d.method)}</span>
-                        <span className="font-mono font-bold tabular-nums">{formatPaiseINR(Number(d.signed_delta_paise))}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {depositLedger.entries.length === 0 ? (
+                    <p className="text-xs text-ink-muted">No security deposit entries recorded yet.</p>
+                  ) : (
+                    <ul className="divide-y divide-border-hair text-xs">
+                      {depositLedger.entries.map((d) => (
+                        <li key={String(d.id)} className="flex items-center justify-between py-2">
+                          <span>{String(d.entry_type).replace(/_/g, ' ')} • {String(d.method)}</span>
+                          <span className="font-mono font-bold tabular-nums">{formatPaiseINR(Number(d.signed_delta_paise))}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             )}
@@ -666,6 +782,19 @@ export default function CustomerPortal() {
                   <div>
                     <label htmlFor="cp-phone" className="block text-xs font-semibold text-ink">Mobile</label>
                     <input id="cp-phone" required value={pPhone} onChange={(e) => setPPhone(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm font-mono tabular-nums" />
+                  </div>
+                  <div>
+                    <label htmlFor="cp-area" className="block text-xs font-semibold text-ink">Locality / Service Area</label>
+                    <select id="cp-area" value={pAreaId} onChange={(e) => setPAreaId(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm">
+                      <option value="">Select locality…</option>
+                      {(supplierInfo?.serviceAreas ?? [])
+                        .filter((a) => a.status === 'Active' || a.id === pAreaId)
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.locality} ({a.pincode})
+                          </option>
+                        ))}
+                    </select>
                   </div>
                   <div>
                     <label htmlFor="cp-addr" className="block text-xs font-semibold text-ink">Address</label>
@@ -695,12 +824,13 @@ export default function CustomerPortal() {
                           {!n.isRead && (
                             <button
                               type="button"
+                              aria-label={`Mark notification read: ${String(n.title)}`}
                               onClick={async () => {
                                 try {
                                   await api.markNotificationRead(String(n.id));
                                   await loadAll();
                                 } catch (err) {
-                                  setError(err instanceof Error ? err.message : 'Could not mark notification as read.');
+                                  showError(err instanceof Error ? err.message : 'Could not mark notification as read.');
                                 }
                               }}
                               className="tap-target shrink-0 rounded border border-border-input px-2.5 py-1 text-xs font-semibold text-petrol"
@@ -727,6 +857,7 @@ export default function CustomerPortal() {
             <button
               key={item.id}
               type="button"
+              aria-label={item.id === 'home' ? 'Customer Home' : undefined}
               onClick={() => setTab(item.id)}
               className={`tap-target flex flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-semibold ${
                 active ? 'text-petrol' : 'text-ink-muted'
@@ -739,8 +870,20 @@ export default function CustomerPortal() {
         })}
       </nav>
 
-      <Modal open={orderOpen} title="Order 20L Water Jars" onClose={() => setOrderOpen(false)}>
+      <Modal
+        open={orderOpen}
+        title="Order 20L Water Jars"
+        onClose={() => {
+          setOrderOpen(false);
+          setModalError(null);
+        }}
+      >
         <form onSubmit={handlePlaceOrder} className="space-y-3">
+          {modalError && (
+            <div role="alert" aria-live="assertive" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">
+              {modalError}
+            </div>
+          )}
           <div>
             <label htmlFor="ord-qty" className="block text-xs font-semibold text-ink">Quantity (20L Jars)</label>
             <input id="ord-qty" type="number" min={1} max={supplierInfo?.settings.maxOrderQty ?? 20} required value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm tabular-nums" />
@@ -775,8 +918,21 @@ export default function CustomerPortal() {
         </form>
       </Modal>
 
-      <Modal open={subOpen} title="Create Weekly Subscription" onClose={() => setSubOpen(false)}>
-        <form onSubmit={handleCreateSub} className="space-y-3">
+      <Modal
+        open={subOpen}
+        title={editingSubId ? 'Edit Weekly Subscription' : 'Create Weekly Subscription'}
+        onClose={() => {
+          setSubOpen(false);
+          setEditingSubId(null);
+          setModalError(null);
+        }}
+      >
+        <form onSubmit={handleSaveSub} className="space-y-3">
+          {modalError && (
+            <div role="alert" aria-live="assertive" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">
+              {modalError}
+            </div>
+          )}
           <div>
             <label htmlFor="sub-cans" className="block text-xs font-semibold text-ink">Jars per delivery</label>
             <input id="sub-cans" type="number" min={1} max={10} value={subCans} onChange={(e) => setSubCans(Math.max(1, Number(e.target.value) || 1))} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm tabular-nums" />
@@ -814,22 +970,95 @@ export default function CustomerPortal() {
             Estimated weekly: {formatPaiseINR(subCans * subDays.length * pricePerCan)} (pause/skip anytime)
           </div>
           <button type="submit" disabled={submitting} className="tap-target-lg w-full rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-50">
-            {submitting ? 'Saving…' : 'Start Subscription'}
+            {submitting ? 'Saving…' : editingSubId ? 'Save Changes' : 'Start Subscription'}
           </button>
         </form>
       </Modal>
 
-      <Modal open={Boolean(upiPayment)} title="Submit Manual UPI Reference (UTR)" onClose={() => setUpiPayment(null)}>
+      <Modal
+        open={!!detailOrder}
+        title={detailOrder ? `Order ${String(detailOrder.order.orderCode)}` : 'Order Details'}
+        onClose={() => setDetailOrder(null)}
+      >
+        {detailOrder && (
+          <div className="space-y-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={String(detailOrder.order.status)} />
+              {detailOrder.order.paymentStatus ? <StatusBadge status={String(detailOrder.order.paymentStatus)} /> : null}
+            </div>
+            <div className="rounded-md bg-porcelain p-3 space-y-1 tabular-nums">
+              <div><span className="font-semibold">Date:</span> {String(detailOrder.order.deliveryDate)} • <span className="font-semibold">Qty:</span> {String(detailOrder.order.quantity)} jar(s)</div>
+              <div><span className="font-semibold">Total:</span> {formatPaiseINR(Number(detailOrder.order.totalAmountPaise ?? 0))}</div>
+              {detailOrder.order.staffName ? (
+                <div><span className="font-semibold">Rider:</span> {String(detailOrder.order.staffName)} ({String(detailOrder.order.staffMobile ?? '')})</div>
+              ) : null}
+              {detailOrder.order.instructions ? (
+                <div><span className="font-semibold">Instructions:</span> {String(detailOrder.order.instructions)}</div>
+              ) : null}
+              {detailOrder.order.failureReason ? (
+                <div className="text-rose-800"><span className="font-semibold">Issue:</span> {String(detailOrder.order.failureReason)}</div>
+              ) : null}
+              {detailOrder.order.exceptionReason ? (
+                <div className="text-amber-800"><span className="font-semibold">Exception Note:</span> {String(detailOrder.order.exceptionReason)}</div>
+              ) : null}
+            </div>
+            {detailOrder.assignedJars.length > 0 && (
+              <div>
+                <div className="font-semibold text-ink mb-1">Assigned Jars</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {detailOrder.assignedJars.map((j) => (
+                    <span key={j.id} className="rounded border border-border-hair bg-surface px-2 py-0.5 font-mono font-semibold">{j.label_code}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {detailOrder.deliveredJars.length > 0 && (
+              <div>
+                <div className="font-semibold text-ink mb-1">Delivered Jars</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {detailOrder.deliveredJars.map((j) => (
+                    <span key={j.id} className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono font-semibold text-emerald-900">{j.label_code}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {detailOrder.collectedJars.length > 0 && (
+              <div>
+                <div className="font-semibold text-ink mb-1">Empty Jars Collected</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {detailOrder.collectedJars.map((j) => (
+                    <span key={j.id} className="rounded border border-border-hair bg-porcelain px-2 py-0.5 font-mono font-semibold">{j.label_code}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={Boolean(upiPayment)}
+        title="Submit Manual UPI Reference (UTR)"
+        onClose={() => {
+          setUpiPayment(null);
+          setModalError(null);
+        }}
+      >
         <form onSubmit={handleSubmitUpi} className="space-y-3">
+          {modalError && (
+            <div role="alert" aria-live="assertive" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">
+              {modalError}
+            </div>
+          )}
           <p className="rounded-md border border-amber-300 bg-amber-soft px-3 py-2 text-xs text-amber-text">
             Submitting a UTR marks the payment <strong>Pending Verification</strong>. Your balance updates only after the plant confirms receipt in its bank/UPI app.
           </p>
           <div>
             <label htmlFor="upi-amt" className="block text-xs font-semibold text-ink">Amount Paid (₹)</label>
-            <input id="upi-amt" type="number" min={1} required value={upiAmt} onChange={(e) => setUpiAmt(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm tabular-nums" />
+            <input id="upi-amt" type="number" min={1} step="0.01" required value={upiAmt} onChange={(e) => setUpiAmt(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm tabular-nums" />
           </div>
           <div>
-            <label htmlFor="upi-utr" className="block text-xs font-semibold text-ink">12-Digit UPI UTR Reference</label>
+            <label htmlFor="upi-utr" className="block text-xs font-semibold text-ink">UPI UTR Reference (8–22 chars)</label>
             <input id="upi-utr" required pattern="[A-Za-z0-9]{8,22}" placeholder="412345678901" value={upiUtr} onChange={(e) => setUpiUtr(e.target.value)} className="tap-target mt-1 w-full rounded-md border border-border-hair px-3 text-sm font-mono uppercase tabular-nums" />
           </div>
           <button type="submit" disabled={submitting} className="tap-target-lg w-full rounded-md bg-petrol px-4 text-sm font-semibold text-white hover:bg-petrol-dark disabled:opacity-50">

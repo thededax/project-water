@@ -74,6 +74,12 @@ export async function sendPasswordReset(email: string): Promise<void> {
   await sendPasswordResetEmail(requireAuth(), email.trim());
 }
 
+export async function resendVerificationEmail(): Promise<void> {
+  const user = requireAuth().currentUser;
+  if (!user) throw new Error('Sign in first to resend the verification email.');
+  await sendEmailVerification(user);
+}
+
 export async function signOutUser(): Promise<void> {
   if (auth) {
     await signOut(auth);

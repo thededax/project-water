@@ -1,7 +1,24 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import React from 'react';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QrScannerModal } from '../components/QrScannerModal';
 import { demoStore } from '../services/demoStore';
 import { calculateWeeklyAmount } from '../services/subscriptionEngine';
 import { addDaysIST, todayDateIST } from '../utils/format';
+
+vi.mock('html5-qrcode', () => ({
+  Html5Qrcode: class MockHtml5Qrcode {
+    start() {
+      return Promise.reject(new Error('NotAllowedError: Camera permission denied'));
+    }
+    stop() {
+      throw new Error('Cannot stop, scanner is not running or paused.');
+    }
+    clear() {
+      // no-op
+    }
+  },
+}));
 
 describe('Organise Water MVP — 10 Acceptance Tests', () => {
   beforeEach(() => {
@@ -229,5 +246,30 @@ describe('Organise Water MVP — 10 Acceptance Tests', () => {
     expect(addDaysIST('2026-03-08', 1)).toBe('2026-03-09');
     expect(addDaysIST('2026-11-01', 1)).toBe('2026-11-02');
     expect(addDaysIST('2026-02-28', 1)).toBe('2026-03-01');
+  });
+
+  it('REGRESSION: QrScannerModal closes and unmounts cleanly when html5-qrcode start() fails and stop() throws', async () => {
+    const onClose = vi.fn();
+    const onScan = vi.fn();
+    const { rerender, unmount } = render(
+      React.createElement(QrScannerModal, { open: true, title: 'Scan Full Jar', onClose, onScan })
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          'Camera unavailable or permission denied. Allow Camera access in your browser or type the jar label below (e.g. JAR-000001).'
+        )
+      ).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close scanner' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    expect(() => {
+      rerender(React.createElement(QrScannerModal, { open: false, title: 'Scan Full Jar', onClose, onScan }));
+      unmount();
+      cleanup();
+    }).not.toThrow();
   });
 });

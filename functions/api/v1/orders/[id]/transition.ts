@@ -123,6 +123,31 @@ export const onRequestPost: PagesFunction<Env> = async (context) =>
             .bind(now, now, aj.assignment_id, actor.supplierId, id)
         );
       }
+
+      // Atomically void the cancelled order's payment row (and preserve any prior paid amount as credit)
+      stmts.push(
+        db
+          .prepare(
+            `UPDATE payments
+                SET amount_due_paise = 0,
+                    outstanding_paise = 0,
+                    credit_paise = amount_paid_paise,
+                    status = CASE WHEN amount_paid_paise > 0 THEN 'Overpaid' ELSE status END,
+                    updated_at = ?
+              WHERE order_id = ? AND supplier_id = ?
+                AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'Cancelled')`
+          )
+          .bind(now, id, actor.supplierId, id),
+        db
+          .prepare(
+            `UPDATE orders
+                SET payment_status = 'Overpaid',
+                    updated_at = ?
+              WHERE id = ? AND supplier_id = ? AND status = 'Cancelled'
+                AND EXISTS (SELECT 1 FROM payments WHERE order_id = ? AND supplier_id = ? AND amount_paid_paise > 0)`
+          )
+          .bind(now, id, actor.supplierId, id, actor.supplierId)
+      );
     }
 
     const batchRes = await db.batch(stmts);

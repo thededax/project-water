@@ -33,7 +33,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) =>
       db
         .prepare(
           `SELECT
-             COUNT(*) AS total_today,
+             COUNT(CASE WHEN status != 'Cancelled' THEN 1 END) AS total_today,
              COALESCE(SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END), 0) AS pending_today,
              COALESCE(SUM(CASE WHEN status = 'Out for Delivery' THEN 1 ELSE 0 END), 0) AS out_for_delivery_today,
              COALESCE(SUM(CASE WHEN status = 'Delivered' THEN 1 ELSE 0 END), 0) AS delivered_today,
@@ -60,18 +60,25 @@ export const onRequestGet: PagesFunction<Env> = async (context) =>
       db
         .prepare(
           `SELECT
-             COALESCE(SUM(amount_due_paise), 0) AS due_paise,
-             COALESCE(SUM(amount_paid_paise), 0) AS paid_paise,
-             COALESCE(SUM(outstanding_paise), 0) AS outstanding_paise,
-             COALESCE(SUM(credit_paise), 0) AS credit_paise
-           FROM payments WHERE supplier_id = ?`
+             COALESCE(SUM(p.amount_due_paise), 0) AS due_paise,
+             COALESCE(SUM(p.amount_paid_paise), 0) AS paid_paise,
+             COALESCE(SUM(p.outstanding_paise), 0) AS outstanding_paise,
+             COALESCE(SUM(p.credit_paise), 0) AS credit_paise
+           FROM payments p
+           LEFT JOIN orders o ON o.id = p.order_id
+          WHERE p.supplier_id = ? AND (o.id IS NULL OR o.status != 'Cancelled')`
         )
         .bind(actor.supplierId)
         .first<Record<string, unknown>>(),
       db
         .prepare(
-          `SELECT COUNT(*) AS cnt FROM payment_entries
-            WHERE supplier_id = ? AND verification_status = 'Pending Verification'`
+          `SELECT COUNT(*) AS cnt
+             FROM payment_entries pe
+             JOIN payments p ON p.id = pe.payment_id
+             LEFT JOIN orders o ON o.id = p.order_id
+            WHERE pe.supplier_id = ?
+              AND pe.verification_status = 'Pending Verification'
+              AND (o.id IS NULL OR o.status != 'Cancelled')`
         )
         .bind(actor.supplierId)
         .first<{ cnt: number }>(),
